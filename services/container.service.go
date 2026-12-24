@@ -17,7 +17,6 @@ import (
 	"github.com/docker/docker/pkg/stdcopy"
 
 	"github.com/docker/docker/client"
-	"github.com/docker/go-connections/nat"
 )
 
 func NewContainerServices(cli *client.Client) *ContainerServices {
@@ -136,58 +135,6 @@ func (cs *ContainerServices) RemoveContainer(id string) error {
 	err := cs.cli.ContainerRemove(context.Background(), id, removeOptions)
 	if err != nil {
 		return err
-	}
-
-	return nil
-}
-
-func (cs *ContainerServices) SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort string, public bool, progress Progress) error {
-	hostIP := "127.0.0.1"
-	if public {
-		hostIP = "0.0.0.0"
-	}
-
-	imageName := "mysql:latest"
-	if err := pullImage(cs.cli, imageName, progress); err != nil {
-		return fmt.Errorf("error pulling image: %w", err)
-	}
-
-	config := &container.Config{
-		Image: imageName,
-		Env: []string{
-			fmt.Sprintf("MYSQL_ROOT_PASSWORD=%s", rootPassword),
-			fmt.Sprintf("MYSQL_DATABASE=%s", databaseName),
-		},
-		ExposedPorts: map[nat.Port]struct{}{
-			"3306/tcp": {},
-		},
-	}
-
-	hostConfig := &container.HostConfig{
-		PortBindings: map[nat.Port][]nat.PortBinding{
-			"3306/tcp": {
-				{
-					HostIP:   hostIP,
-					HostPort: hostPort,
-				},
-			},
-		},
-		RestartPolicy: container.RestartPolicy{
-			Name: "always",
-		},
-		LogConfig: container.LogConfig{
-			Type:   "json-file",
-			Config: map[string]string{},
-		},
-	}
-
-	resp, err := cs.cli.ContainerCreate(context.Background(), config, hostConfig, nil, nil, containerName)
-	if err != nil {
-		return fmt.Errorf("error creating container: %w", err)
-	}
-
-	if err := cs.cli.ContainerStart(context.Background(), resp.ID, container.StartOptions{}); err != nil {
-		return fmt.Errorf("error starting container: %w", err)
 	}
 
 	return nil

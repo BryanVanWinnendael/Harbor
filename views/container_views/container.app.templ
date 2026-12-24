@@ -1,0 +1,63 @@
+package container_views
+
+import "github.com/BryanVanWinnendael/Harbor/views/ui"
+
+type app struct{ kind, name, description, port string }
+
+var apps = []app{
+	{"postgres", "PostgreSQL", "Database", "5432"},
+	{"mysql", "MySQL", "Database", "3306"},
+	{"redis", "Redis", "Cache and queue", "6379"},
+	{"wordpress", "WordPress", "Website, with its own database", "8080"},
+}
+
+templ NewApp() {
+	<button type="button" data-dialog-target="dialog-app" class="btn btn-primary">
+		@ui.Icon("add")
+		New app
+	</button>
+	@ui.Dialog("dialog-app", "New app", "Downloads and starts it. Its data is kept in a volume, also when you remove the container.", "") {
+		<form action="/apps/create" method="post" data-progress hx-boost="false" x-data="{ kind: 'postgres' }" class="flex flex-col gap-4">
+			<div role="radiogroup" aria-label="App" class="grid grid-cols-2 gap-2">
+				for _, a := range apps {
+					<label class="card px-3 py-2.5 cursor-pointer transition-colors hover:bg-hover has-[:checked]:border-accent has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+						<input
+							type="radio"
+							name="kind"
+							value={ a.kind }
+							data-port={ a.port }
+							checked?={ a.kind == "postgres" }
+							x-model="kind"
+							@change="$refs.port.value = $el.dataset.port"
+							class="sr-only"
+						/>
+						<span class="block font-semibold">{ a.name }</span>
+						<span class="text-xs text-muted">{ a.description }</span>
+					</label>
+				}
+			</div>
+			<label class="field">
+				Name
+				<input autocomplete="off" class="input" type="text" name="name" pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]+" title="Letters, numbers, dots, dashes and underscores" required/>
+			</label>
+			<label class="field" x-show="kind !== 'wordpress'">
+				Password
+				<input data-1p-ignore autocomplete="new-password" class="input" type="password" name="password" required :disabled="kind === 'wordpress'"/>
+			</label>
+			<label class="field" x-show="kind === 'postgres' || kind === 'mysql'">
+				Database name
+				<input autocomplete="off" class="input" type="text" name="database" required :disabled="kind !== 'postgres' && kind !== 'mysql'"/>
+			</label>
+			<label class="field">
+				Port
+				<input x-ref="port" autocomplete="off" value="5432" class="input" type="number" min="1" max="65535" name="port" required/>
+			</label>
+			<label class="flex items-start gap-2.5 text-xs text-muted">
+				<input type="checkbox" name="public" class="checkbox mt-0.5"/>
+				<span><span class="font-medium text-ink">Allow other devices to connect</span><br/>Off means only the Docker host itself can reach the port.</span>
+			</label>
+			@ui.Progress()
+			<button type="submit" class="btn btn-primary w-full">Create app</button>
+		</form>
+	}
+}

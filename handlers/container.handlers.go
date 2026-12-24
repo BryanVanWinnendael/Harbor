@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/BryanVanWinnendael/Harbor/dto"
-	"github.com/BryanVanWinnendael/Harbor/services"
 	"github.com/BryanVanWinnendael/Harbor/views/container_views"
 	"github.com/docker/docker/api/types"
 
@@ -29,7 +28,6 @@ type ContainerService interface {
 	StartContainer(id string) error
 	RecreateContainer(id string) error
 	RemoveContainer(id string) error
-	SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort string, public bool, progress services.Progress) error
 	ExecCommandInContainer(id, cmd string) (string, string, error)
 	GetContainerStats(containerID string) (*dto.ContainerStats, error)
 	PruneContainers() (string, error)
@@ -287,17 +285,6 @@ func (cs *ContainerHandler) removeContainer(c echo.Context) error {
 	setFlashmessages(c, "success", "Container removed successfully")
 
 	return c.Redirect(http.StatusSeeOther, "/")
-}
-
-func (cs *ContainerHandler) setupMySQLContainer(c echo.Context) error {
-	containerName := c.FormValue("containerName")
-	rootPassword := c.FormValue("rootPassword")
-	databaseName := c.FormValue("databaseName")
-	hostPort := c.FormValue("hostPort")
-
-	return streamProgress(c, func(progress services.Progress) error {
-		return cs.ContainerServices.SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort, c.FormValue("public") != "", progress)
-	})
 }
 
 func (cs *ContainerHandler) execCommandInContainer(c echo.Context) error {

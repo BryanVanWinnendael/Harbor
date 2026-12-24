@@ -8,7 +8,7 @@ import (
 templ ContainerHome(containers []types.Container) {
 	@ui.PageHeader("containers", "Containers", "Everything on this Docker host") {
 		@ui.Search("Search containers")
-		@ContainerMysql()
+		@NewApp()
 	}
 	<div class="page">
 		<div class="grid gap-3 lg:grid-cols-3">

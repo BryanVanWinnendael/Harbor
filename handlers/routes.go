@@ -7,7 +7,7 @@ var (
 	fromProtected bool = false
 )
 
-func SetupRoutes(e *echo.Echo, ah *AuthHandler, ch *ContainerHandler, ih *ImageHandler, anh *AnalyticsHandler, ceh *ContainerEnvironmentHandler, alh *AlertHandler) {
+func SetupRoutes(e *echo.Echo, ah *AuthHandler, ch *ContainerHandler, ih *ImageHandler, anh *AnalyticsHandler, ceh *ContainerEnvironmentHandler, alh *AlertHandler, aph *AppHandler) {
 	e.GET("/login", ah.loginHandler)
 	e.POST("/login", ah.loginHandler)
 
@@ -35,7 +35,7 @@ func SetupRoutes(e *echo.Echo, ah *AuthHandler, ch *ContainerHandler, ih *ImageH
 	protectedGroup.GET("containers/:id/stats", ch.getContainerStats)
 	protectedGroup.POST("containers/:id/exec", ch.execCommandInContainer)
 
-	protectedGroup.POST("mysql/create", ch.setupMySQLContainer)
+	protectedGroup.POST("apps/create", aph.createApp)
 
 	protectedGroup.POST("prune/containers", ch.pruneContainers)
 	protectedGroup.POST("prune/images", ch.pruneImages)
