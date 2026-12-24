@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"sync"
-
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/BryanVanWinnendael/Harbor/dto"
 	"github.com/docker/docker/api/types"
@@ -70,28 +70,44 @@ func (cs *ContainerServices) UnpauseContainer(id string) error {
 	return nil
 }
 
-func (cs *ContainerServices) GetContainerLogs(id string) (string, error) {
-	info, err := cs.cli.ContainerInspect(context.Background(), id)
+// StreamContainerLogs writes the log to w. With follow it sends the last 1000 lines and then
+// new ones, also after a restart, until ctx ends.
+func (cs *ContainerServices) StreamContainerLogs(ctx context.Context, id string, follow bool, w io.Writer) error {
+	info, err := cs.cli.ContainerInspect(ctx, id)
 	if err != nil {
-		return "", err
+		return err
 	}
 
-	logs, err := cs.cli.ContainerLogs(context.Background(), id, container.LogsOptions{ShowStdout: true, ShowStderr: true})
-	if err != nil {
-		return "", err
-	}
-	defer logs.Close()
-
-	var output strings.Builder
-
-	// Containers with a TTY send plain text, others multiplex stdout/stderr
-	if info.Config.Tty {
-		_, err = io.Copy(&output, logs)
-	} else {
-		_, err = stdcopy.StdCopy(&output, &output, logs)
+	options := container.LogsOptions{ShowStdout: true, ShowStderr: true, Follow: follow}
+	if follow {
+		options.Tail = "1000"
 	}
 
-	return output.String(), err
+	for {
+		logs, err := cs.cli.ContainerLogs(ctx, id, options)
+		if err != nil {
+			return err
+		}
+
+		// Containers with a TTY send plain text, others multiplex stdout/stderr
+		if info.Config.Tty {
+			_, err = io.Copy(w, logs)
+		} else {
+			_, err = stdcopy.StdCopy(w, w, logs)
+		}
+		logs.Close()
+		if err != nil || !follow {
+			return err
+		}
+
+		// The container stopped: wait for it to log again
+		options.Tail, options.Since = "", time.Now().Format(time.RFC3339Nano)
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(2 * time.Second):
+		}
+	}
 }
 
 func (cs *ContainerServices) StopContainer(id string) error {

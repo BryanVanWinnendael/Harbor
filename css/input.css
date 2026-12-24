@@ -307,6 +307,12 @@ details[open]::details-content {
   }
 }
 
+/* Also shown while the first lines load */
+#log-content:empty::before {
+  content: "Waiting for logs…";
+  color: rgb(var(--muted));
+}
+
 /* A group with no search results left */
 .container-group:not(:has(li:not([hidden]))) {
   display: none;

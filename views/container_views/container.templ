@@ -54,17 +54,16 @@ templ Container(container types.ContainerJSON, urls map[string]string) {
 			@ui.Loading()
 		</div>
 		<section class="card flex flex-col h-[60vh] md:h-auto md:flex-1 md:min-h-[16rem] overflow-hidden">
-			<h2 class="px-5 py-3 border-b border-line">Logs</h2>
-			<div
-				id="log-box"
-				aria-label="Logs"
-				class="flex-1 overflow-auto bg-page px-5 py-4"
-				hx-get={ "/containers/" + container.ID + "/logs" }
-				hx-trigger="load, every 5s"
-				hx-target="#log-content"
-				hx-swap="outerHTML"
-			>
-				@ContainerLogs("Loading…")
+			<div class="flex items-center gap-2 pl-5 pr-3 py-2.5 border-b border-line">
+				<h2 class="mr-auto">Logs</h2>
+				@ui.Search("Search logs")
+				<a href={ templ.URL("/containers/" + container.ID + "/logs/download") } download hx-boost="false" class="btn">
+					@ui.Icon("pull")
+					<span class="hidden sm:inline">Download</span>
+				</a>
+			</div>
+			<div id="log-box" aria-label="Logs" class="flex-1 overflow-auto bg-page px-5 py-4">
+				<pre id="log-content" data-logs={ "/containers/" + container.ID + "/logs" } class="text-xs leading-5 text-ink/90"></pre>
 			</div>
 		</section>
 	</div>

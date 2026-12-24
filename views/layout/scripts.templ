@@ -56,12 +56,12 @@ templ Scripts() {
 				if (button.matches("[data-toast-close]")) button.parentElement.remove();
 			});
 
-			function filter() {
+			function matches(item) {
 				const search = document.querySelector("input[type=search]");
-				if (!search) return;
-				document.querySelectorAll("[data-text]").forEach(function (item) {
-					item.hidden = !item.dataset.text.toLowerCase().includes(search.value.trim().toLowerCase());
-				});
+				return !search || (item.dataset.text || item.textContent).toLowerCase().includes(search.value.trim().toLowerCase());
+			}
+			function filter() {
+				document.querySelectorAll("[data-text], [data-logs] > div").forEach((item) => { item.hidden = !matches(item); });
 			}
 			on("input", filter);
 
@@ -103,22 +103,57 @@ templ Scripts() {
 				if (target !== document.body) target.toggleAttribute("data-fresh", !!target.querySelector("[data-loading]"));
 			});
 
-			// Logs follow new lines unless you scrolled up
-			let logScroll = null;
-			on("htmx:beforeSwap", function (e) {
-				const box = document.getElementById("log-box");
-				if (!box || e.target.id !== "log-content") return;
-				const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 10;
-				logScroll = atBottom ? null : box.scrollTop;
+			// Calls onLines with every batch of complete lines while the response is still coming in
+			async function readLines(url, options, onLines) {
+				const response = await fetch(url, options);
+				if (!response.ok) throw new Error(response.statusText);
+				const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+				let rest = "";
+				for (;;) {
+					const { done, value } = await reader.read();
+					const lines = (rest + (value || "")).split("\n");
+					rest = lines.pop();
+					if (done && rest) lines.push(rest);
+					if (lines.length) onLines(lines);
+					if (done) return;
+				}
+			}
+
+			// Logs stream in, and follow new lines unless you scrolled up
+			// shortcut: one open connection per tab, browsers allow 6 per site without HTTP/2
+			let logs, stopLogs;
+			on("htmx:load", async function () {
+				const pre = document.querySelector("[data-logs]");
+				if (pre === logs) return;
+				if (stopLogs) stopLogs.abort();
+				logs = pre;
+				const stop = stopLogs = new AbortController();
+				while (pre && !stop.signal.aborted) {
+					pre.replaceChildren();
+					await readLines(pre.dataset.logs, { signal: stop.signal }, (lines) => addLogs(pre, lines)).catch(() => {});
+					await new Promise((retry) => setTimeout(retry, 3000));
+				}
 			});
+			function addLogs(pre, lines) {
+				const box = pre.parentElement;
+				const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 10;
+				pre.append(...lines.slice(-5000).map(function (text) {
+					const line = document.createElement("div");
+					line.textContent = text.replace(/\x1b\[[0-9;?]*[A-Za-z]|\r/g, "") || " ";
+					if (/\b(error|fatal|panic|exception|critical|failed|failure)\b/i.test(text)) line.className = "text-danger";
+					else if (/\bwarn(ing)?\b/i.test(text)) line.className = "text-warn";
+					line.hidden = !matches(line);
+					return line;
+				}));
+				while (pre.childElementCount > 5000) pre.firstChild.remove();
+				if (atBottom) box.scrollTop = box.scrollHeight;
+			}
 			on("htmx:afterSwap", function (e) {
 				const target = e.detail.target;
 				filter();
 				markSelected();
 				target.querySelectorAll("[data-graph]").forEach(drawGraph);
 				if (target.id === "console-box") target.scrollTop = target.scrollHeight;
-				const box = document.getElementById("log-box");
-				if (box && target.id === "log-content") box.scrollTop = logScroll ?? box.scrollHeight;
 			});
 
 			["htmx:responseError", "htmx:sendError"].forEach(function (name) {

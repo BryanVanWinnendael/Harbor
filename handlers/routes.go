@@ -27,6 +27,7 @@ func SetupRoutes(e *echo.Echo, ah *AuthHandler, ch *ContainerHandler, ih *ImageH
 	protectedGroup.POST("containers/:id/unpause", ch.unpauseContainer)
 	protectedGroup.GET("containers/:id/status", ch.getContainerStatus)
 	protectedGroup.GET("containers/:id/logs", ch.getContainerLogs)
+	protectedGroup.GET("containers/:id/logs/download", ch.downloadContainerLogs)
 	protectedGroup.POST("containers/:id/stop", ch.stopContainer)
 	protectedGroup.POST("containers/:id/start", ch.startContainer)
 	protectedGroup.POST("containers/:id/recreate", ch.recreateContainer)

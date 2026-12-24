@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"context"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
@@ -20,7 +22,7 @@ type ContainerService interface {
 	RestartContainer(id string) error
 	PauseContainer(id string) error
 	UnpauseContainer(id string) error
-	GetContainerLogs(id string) (string, error)
+	StreamContainerLogs(ctx context.Context, id string, follow bool, w io.Writer) error
 	StopContainer(id string) error
 	StartContainer(id string) error
 	RecreateContainer(id string) error
@@ -152,15 +154,44 @@ func (cs *ContainerHandler) getContainerStatus(c echo.Context) error {
 	return renderView(c, container_views.ContainerStatus(container.State.Status))
 }
 
-func (cs *ContainerHandler) getContainerLogs(c echo.Context) error {
-	id := c.Param("id")
+// flushWriter sends every write to the browser right away.
+type flushWriter struct{ *echo.Response }
 
-	logs, err := cs.ContainerServices.GetContainerLogs(id)
+func (w flushWriter) Write(b []byte) (int, error) {
+	n, err := w.Response.Write(b)
+	w.Flush()
+	return n, err
+}
+
+func (cs *ContainerHandler) getContainerLogs(c echo.Context) error {
+	return cs.sendLogs(c, true)
+}
+
+func (cs *ContainerHandler) downloadContainerLogs(c echo.Context) error {
+	container, err := cs.ContainerServices.GetContainer(c.Param("id"))
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get container logs"})
 	}
 
-	return renderView(c, container_views.ContainerLogs(logs))
+	name := strings.TrimPrefix(container.Name, "/") + ".log"
+	c.Response().Header().Set(echo.HeaderContentDisposition, "attachment; filename="+name)
+	return cs.sendLogs(c, false)
+}
+
+func (cs *ContainerHandler) sendLogs(c echo.Context, follow bool) error {
+	ctx := c.Request().Context()
+	c.Response().Header().Set(echo.HeaderContentType, "text/plain; charset=utf-8")
+	c.Response().Header().Set("X-Accel-Buffering", "no") // nginx would hold back new lines
+
+	err := cs.ContainerServices.StreamContainerLogs(ctx, c.Param("id"), follow, flushWriter{c.Response()})
+	if err == nil || ctx.Err() != nil {
+		return nil
+	}
+	if c.Response().Committed {
+		c.Logger().Error(err)
+		return nil
+	}
+	return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get container logs"})
 }
 
 func (cs *ContainerHandler) restartContainer(c echo.Context) error {
