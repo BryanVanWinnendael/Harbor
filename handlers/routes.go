@@ -7,7 +7,7 @@ var (
 	fromProtected bool = false
 )
 
-func SetupRoutes(e *echo.Echo, ah *AuthHandler, ch *ContainerHandler, ih *ImageHandler, anh *AnalyticsHandler, ceh *ContainerEnvironmentHandler) {
+func SetupRoutes(e *echo.Echo, ah *AuthHandler, ch *ContainerHandler, ih *ImageHandler, anh *AnalyticsHandler, ceh *ContainerEnvironmentHandler, alh *AlertHandler) {
 	e.GET("/login", ah.loginHandler)
 	e.POST("/login", ah.loginHandler)
 
@@ -57,4 +57,6 @@ func SetupRoutes(e *echo.Echo, ah *AuthHandler, ch *ContainerHandler, ih *ImageH
 	protectedGroup.GET("analytics/network", anh.getContainersNetworkUsage)
 	protectedGroup.GET("analytics/disk", anh.getContainersDiskUsage)
 
+	protectedGroup.GET("alerts", alh.getAlerts)
+	protectedGroup.POST("alerts", alh.saveAlerts)
 }

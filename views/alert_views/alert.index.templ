@@ -1,0 +1,15 @@
+package alert_views
+
+import "github.com/BryanVanWinnendael/Harbor/views/layout"
+
+templ AlertIndex(
+	title string,
+	fromProtected bool,
+	isError bool,
+	errMsgs, sucMsgs []string,
+	cmp templ.Component,
+) {
+	@layout.Base(title, "alerts", fromProtected, isError, errMsgs, sucMsgs) {
+		@cmp
+	}
+}

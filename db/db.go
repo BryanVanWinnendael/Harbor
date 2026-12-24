@@ -66,6 +66,20 @@ func createMigrations(db *sql.DB) error {
 		return err
 	}
 
+	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS alert_settings (
+		id INTEGER PRIMARY KEY CHECK (id = 1),
+		enabled BOOLEAN NOT NULL DEFAULT FALSE,
+		recipient TEXT NOT NULL DEFAULT '',
+		host TEXT NOT NULL DEFAULT '',
+		port TEXT NOT NULL DEFAULT '587',
+		username TEXT NOT NULL DEFAULT '',
+		password TEXT NOT NULL DEFAULT ''
+	);
+	INSERT OR IGNORE INTO alert_settings (id) VALUES (1);`)
+	if err != nil {
+		return err
+	}
+
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte("admin"), 8)
 	if err != nil {
 		return err

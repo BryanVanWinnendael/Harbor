@@ -53,6 +53,7 @@ func main() {
 	cs := services.NewContainerServices(cli)
 	is := services.NewImageServices(cli)
 	as := services.NewAnalyticsServices(cli)
+	als := services.NewAlertServices(cli, store)
 	ces := services.NewContainerEnvironmentServices(cli)
 
 	ch := handlers.NewContainerHandler(cs)
@@ -61,7 +62,11 @@ func main() {
 	ah := handlers.NewAuthHandler(us)
 	ceh := handlers.NewContainerEnvironmentHandler(ces)
 
-	handlers.SetupRoutes(e, ah, ch, ih, anh, ceh)
+	alh := handlers.NewAlertHandler(als)
+
+	go als.Watch()
+
+	handlers.SetupRoutes(e, ah, ch, ih, anh, ceh, alh)
 
 	e.Logger.Fatal(e.Start(":3000"))
 }
