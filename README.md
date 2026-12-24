@@ -1,24 +1,69 @@
 # Harbor - Docker Container Manager
 
+A dashboard for the Docker containers on your own server, in light, dark or black.
+
+![Containers](docs/screenshots/containers.webp)
+
 ## Features
-- Manage your containers, one by one, several at once or per Compose project
-- Live container logs with search and download
-- Execute commands inside your containers
-- Manage your images
-- One-click PostgreSQL, MySQL, Redis and WordPress
+
+### Containers
+- Start, stop, restart, pause, recreate and remove containers, one by one or several at once
+- Compose projects are grouped, with buttons to start, restart or stop all of it
+- Open published ports with one click
+- Live CPU, memory, network and disk use
+- Live logs with search and download
+- Graphs and logs of the last hour, day or week, or of an exact period
+- Run commands inside a container
+
+![Container with graphs and logs](docs/screenshots/container.webp)
+![Terminal](docs/screenshots/terminal.webp)
+
+### Analytics
+- A week of CPU, memory, network and disk history, also for the time you were asleep
+- The biggest spikes, each with a link to the graphs and logs of that moment
+
+![Analytics](docs/screenshots/analytics.webp)
+
+### Email alerts
+Optional, and set up on the Alerts page with your own mail server.
+- When a container crashes, runs out of memory or turns unhealthy
+- When a container uses at least twice its normal CPU, memory, network or disk for 5 minutes (a separate checkbox)
+
+![Alerts](docs/screenshots/alerts.webp)
+
+### New apps
+PostgreSQL, MySQL, Redis and WordPress in one click. The data is kept in a volume, and only the Docker host itself can connect unless you choose otherwise.
+
+![New app](docs/screenshots/newapp.webp)
+
+### Images
 - Pull images, with progress
-- Create containers from an image
-- Analytics, with a week of CPU, memory, network and disk history and the biggest spikes
-- See and remove volumes and networks
-- Optional email alerts when a container crashes, runs out of memory, turns unhealthy or uses much more than normal (set up on the Alerts page)
-- Jump anywhere with Ctrl+K
-- Cleanup docker with prune
+- Create a container from an image, see which containers use it, or remove it
 
-![containers](https://firebasestorage.googleapis.com/v0/b/portfolio-21d2a.appspot.com/o/harbor2.png?alt=media&token=ece6675e-df23-4bbc-a792-b29ef8094b84)
-![images](https://firebasestorage.googleapis.com/v0/b/portfolio-21d2a.appspot.com/o/harbor3.png?alt=media&token=ece6675e-df23-4bbc-a792-b29ef8094b84)
-![execute](https://firebasestorage.googleapis.com/v0/b/portfolio-21d2a.appspot.com/o/harbor1.png?alt=media&token=ece6675e-df23-4bbc-a792-b29ef8094b84)
-![analytics](https://firebasestorage.googleapis.com/v0/b/portfolio-21d2a.appspot.com/o/harbor4.png?alt=media&token=ece6675e-df23-4bbc-a792-b29ef8094b84)
+![Images](docs/screenshots/images.webp)
 
+### Volumes and networks
+See their size and what uses them, and remove the ones you no longer need.
+
+![Volumes and networks](docs/screenshots/storage.webp)
+
+### Environment
+Every container's variables in one place. Passwords and other secrets stay hidden until you reveal them.
+
+![Environment](docs/screenshots/environment.webp)
+
+### And more
+- Jump to any page or container, or stop and restart one, with Ctrl+K
+- Clean up unused containers, images, volumes and networks
+- Works on your phone, with a menu that slides in
+
+![Command palette](docs/screenshots/palette.webp)
+
+| Light | Black |
+| --- | --- |
+| ![Light theme](docs/screenshots/light.webp) | ![Black theme](docs/screenshots/black.webp) |
+
+<img src="docs/screenshots/mobile.webp" alt="Analytics on a phone" width="260"> <img src="docs/screenshots/mobile-menu.webp" alt="The menu on a phone" width="260">
 
 ## .env
 Create a .env in the root dir with
