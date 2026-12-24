@@ -52,6 +52,7 @@ templ Scripts() {
 				if (button.dataset.themeSet) setTheme(button.dataset.themeSet);
 				if (button.dataset.dialogTarget) document.getElementById(button.dataset.dialogTarget).showModal();
 				if (button.matches("[data-dialog-close]")) button.closest("dialog").close();
+				if (button.matches("[data-selection-clear]")) { selected.clear(); markSelected(); }
 				if (button.matches("[data-toast-close]")) button.parentElement.remove();
 			});
 
@@ -63,6 +64,23 @@ templ Scripts() {
 				});
 			}
 			on("input", filter);
+
+			// Ticked containers, kept here because every poll replaces the list
+			const selected = new Set();
+			function markSelected() {
+				const bar = document.getElementById("selection");
+				if (!bar) return selected.clear();
+				const boxes = [...document.querySelectorAll("input[name=id]")];
+				selected.forEach((id) => { if (!boxes.some((b) => b.value === id)) selected.delete(id); });
+				boxes.forEach((b) => { b.checked = selected.has(b.value); });
+				bar.hidden = !selected.size;
+				bar.firstElementChild.textContent = selected.size + " selected";
+			}
+			on("change", function (e) {
+				if (e.target.name !== "id") return;
+				selected[e.target.checked ? "add" : "delete"](e.target.value);
+				markSelected();
+			});
 
 			// The server sends the current value, the browser keeps the history
 			const series = {};
@@ -96,6 +114,7 @@ templ Scripts() {
 			on("htmx:afterSwap", function (e) {
 				const target = e.detail.target;
 				filter();
+				markSelected();
 				target.querySelectorAll("[data-graph]").forEach(drawGraph);
 				if (target.id === "console-box") target.scrollTop = target.scrollHeight;
 				const box = document.getElementById("log-box");

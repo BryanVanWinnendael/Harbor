@@ -74,6 +74,36 @@ templ bulkButton(action, label string, ids []string) {
 	}
 }
 
+templ quickButton(action, label string, c types.Container) {
+	<button
+		type="button"
+		title={ label }
+		aria-label={ label + " " + ui.Name(c.Names) }
+		hx-post={ "/containers/bulk/" + action }
+		hx-vals={ templ.JSONString(map[string]string{"id": c.ID}) }
+		hx-target="#container-list"
+		class="btn !px-0 w-9"
+	>
+		@ui.Icon(action)
+	</button>
+}
+
+// SelectionBar acts on the ticked containers; scripts.templ shows it and keeps the ticks between polls.
+templ SelectionBar() {
+	<div id="selection" hidden class="fixed z-20 bottom-5 inset-x-0 mx-auto w-fit flex items-center gap-2 p-2 pl-4 rounded-xl border border-line bg-raised shadow-2xl">
+		<span class="mr-2 font-semibold tabular-nums whitespace-nowrap"></span>
+		for _, action := range []string{"start", "restart", "stop"} {
+			<button type="button" hx-post={ "/containers/bulk/" + action } hx-include="[name=id]:checked" hx-target="#container-list" aria-label={ action + " selected" } class="btn capitalize">
+				@ui.Icon(action)
+				<span class="hidden sm:inline">{ action }</span>
+			</button>
+		}
+		<button type="button" data-selection-clear aria-label="Clear selection" title="Clear selection" class="btn border-transparent !px-2.5">
+			@ui.Icon("close")
+		</button>
+	</div>
+}
+
 // ContainerRefresh is what the containers page polls; the summary and messages swap out-of-band.
 templ ContainerRefresh(containers []types.Container, errMsgs []string) {
 	@ContainerList(containers)
@@ -107,6 +137,7 @@ templ containerRows(containers []types.Container) {
 	<ul class="flex flex-col gap-2">
 		for _, c := range containers {
 			<li data-text={ strings.Join([]string{ui.Name(c.Names), c.State, c.Image, c.ID, c.Labels[projectLabel]}, " ") } class="row">
+				<input type="checkbox" name="id" value={ c.ID } aria-label={ "Select " + ui.Name(c.Names) } class="checkbox relative z-[1]"/>
 				@ui.Tile("containers", stateColor(c.State))
 				<div class="flex-1 min-w-[12rem]">
 					<p class="flex items-center gap-2">
@@ -121,6 +152,17 @@ templ containerRows(containers []types.Container) {
 					}
 				</div>
 				<p class={ "w-full sm:w-48 sm:text-right text-xs", templ.KV("text-danger", strings.Contains(c.Status, "unhealthy")), templ.KV("text-muted", !strings.Contains(c.Status, "unhealthy")) }>{ c.Status }</p>
+				<div class="relative z-[1] flex gap-1.5 sm:w-[78px] justify-end">
+					switch c.State {
+						case "running", "restarting":
+							@quickButton("restart", "Restart", c)
+							@quickButton("stop", "Stop", c)
+						case "paused":
+							@quickButton("unpause", "Resume", c)
+						default:
+							@quickButton("start", "Start", c)
+					}
+				</div>
 			</li>
 		}
 	</ul>

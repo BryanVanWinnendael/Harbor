@@ -153,6 +153,10 @@
     animation: rise 400ms var(--ease);
   }
 
+  #selection {
+    animation: rise 240ms var(--ease);
+  }
+
   .toast-error {
     animation: rise 300ms var(--ease);
   }
