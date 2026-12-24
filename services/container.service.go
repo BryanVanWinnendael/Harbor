@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"io/ioutil"
-	"net/http"
 	"sync"
 
 	"strings"
@@ -44,36 +42,8 @@ func (cs *ContainerServices) GetContainers() ([]types.Container, error) {
 	return containers, nil
 }
 
-func (cs *ContainerServices) GetContainer(id string) (types.ContainerJSON, [][]string, error) {
-	container, err := cs.cli.ContainerInspect(context.Background(), id)
-	if err != nil {
-		return types.ContainerJSON{}, [][]string{}, err
-	}
-
-	ip := getip2()
-
-	var foundPorts = make(map[string]string)
-
-	for port, bindings := range container.NetworkSettings.Ports {
-		if len(bindings) == 0 {
-			foundPorts[port.Port()] = port.Port()
-		} else {
-			for _, binding := range bindings {
-				foundPorts[binding.HostPort] = binding.HostPort
-			}
-		}
-
-	}
-
-	urls := [][]string{}
-
-	for port, hostPort := range foundPorts {
-		url := fmt.Sprintf("http://%s:%s", ip, hostPort)
-		url_port := fmt.Sprintf(":%s", port)
-		urls = append(urls, []string{url, url_port})
-	}
-
-	return container, urls, nil
+func (cs *ContainerServices) GetContainer(id string) (types.ContainerJSON, error) {
+	return cs.cli.ContainerInspect(context.Background(), id)
 }
 
 func (cs *ContainerServices) RestartContainer(id string) error {
@@ -537,24 +507,3 @@ func (cs *ContainerServices) PruneAll() error {
 	return nil
 }
 
-type IP struct {
-	Query string
-}
-
-func getip2() string {
-	req, err := http.Get("http://ip-api.com/json/")
-	if err != nil {
-		return err.Error()
-	}
-	defer req.Body.Close()
-
-	body, err := ioutil.ReadAll(req.Body)
-	if err != nil {
-		return err.Error()
-	}
-
-	var ip IP
-	json.Unmarshal(body, &ip)
-
-	return ip.Query
-}

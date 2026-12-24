@@ -1,7 +1,9 @@
 package handlers
 
 import (
+	"net"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/BryanVanWinnendael/Harbor/dto"
@@ -13,7 +15,7 @@ import (
 
 type ContainerService interface {
 	GetContainers() ([]types.Container, error)
-	GetContainer(id string) (types.ContainerJSON, [][]string, error)
+	GetContainer(id string) (types.ContainerJSON, error)
 	RestartContainer(id string) error
 	PauseContainer(id string) error
 	UnpauseContainer(id string) error
@@ -72,10 +74,22 @@ func (cs *ContainerHandler) listContainers(c echo.Context) error {
 	))
 }
 
+// publishedURLs links every published port on the address this Harbor was opened with, keyed by port.
+func publishedURLs(container types.ContainerJSON, harborHost string) map[string]string {
+	host := (&url.URL{Host: harborHost}).Hostname()
+	urls := map[string]string{}
+	for _, bindings := range container.NetworkSettings.Ports {
+		for _, binding := range bindings {
+			urls[binding.HostPort] = "http://" + net.JoinHostPort(host, binding.HostPort)
+		}
+	}
+	return urls
+}
+
 func (cs *ContainerHandler) getContainer(c echo.Context) error {
 	id := c.Param("id")
 
-	container, url, err := cs.ContainerServices.GetContainer(id)
+	container, err := cs.ContainerServices.GetContainer(id)
 	if err != nil {
 		setFlashmessages(c, "error", "Failed to get container")
 		return c.Redirect(http.StatusSeeOther, "/")
@@ -87,14 +101,14 @@ func (cs *ContainerHandler) getContainer(c echo.Context) error {
 		isError,
 		getFlashmessages(c, "error"),
 		getFlashmessages(c, "success"),
-		container_views.Container(container, url),
+		container_views.Container(container, publishedURLs(container, c.Request().Host)),
 	))
 }
 
 func (cs *ContainerHandler) getContainerStatus(c echo.Context) error {
 	id := c.Param("id")
 
-	container, _, err := cs.ContainerServices.GetContainer(id)
+	container, err := cs.ContainerServices.GetContainer(id)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get container status"})
 	}

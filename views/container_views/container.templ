@@ -1,6 +1,8 @@
 package container_views
 
 import (
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/BryanVanWinnendael/Harbor/views/ui"
@@ -23,13 +25,13 @@ templ action(containerID, name, label, class string) {
 	</button>
 }
 
-templ Container(container types.ContainerJSON, publicURLs [][]string) {
+templ Container(container types.ContainerJSON, urls map[string]string) {
 	@ui.PageHeader("containers", strings.TrimPrefix(container.Name, "/"), container.Config.Image) {
 		<div hx-get={ "/containers/" + container.ID + "/status" } hx-trigger="every 5s" class="flex">
 			@ContainerStatus(container.State.Status)
 		</div>
-		for _, url := range publicURLs {
-			<a class="chip" target="_blank" href={ templ.URL(url[0]) }>{ url[1] } ↗</a>
+		for _, port := range slices.Sorted(maps.Keys(urls)) {
+			<a class="chip" target="_blank" href={ templ.URL(urls[port]) }>:{ port } ↗</a>
 		}
 	}
 	<div class="page md:!grow md:!shrink md:basis-0 md:min-h-0">
