@@ -1,13 +1,17 @@
 # Harbor - Docker Container Manager
 
 ## Features
-- Manage your containers
+- Manage your containers, one by one, several at once or per Compose project
+- Live container logs with search and download
 - Execute commands inside your containers
 - Manage your images
-- Easily create a mysql database
-- Pull images
+- One-click PostgreSQL, MySQL, Redis and WordPress
+- Pull images, with progress
 - Create containers from an image
-- Analytics
+- Analytics, with a week of CPU and memory history per container
+- See and remove volumes and networks
+- Optional email alerts when a container crashes, runs out of memory or turns unhealthy (set up on the Alerts page)
+- Jump anywhere with Ctrl+K
 - Cleanup docker with prune
 
 ![containers](https://firebasestorage.googleapis.com/v0/b/portfolio-21d2a.appspot.com/o/harbor2.png?alt=media&token=ece6675e-df23-4bbc-a792-b29ef8094b84)
