@@ -14,12 +14,21 @@ templ toast(msg, dot, class string) {
 }
 
 templ FlashMessages(errMsgs, sucMsgs []string) {
-	<div class="fixed z-20 bottom-5 right-5 w-80 max-w-[calc(100%-2rem)] flex flex-col gap-2">
+	<div id="toasts" class="fixed z-20 bottom-5 right-5 w-80 max-w-[calc(100%-2rem)] flex flex-col gap-2">
 		for _, msg := range errMsgs {
 			@toast(msg, "bg-danger", "border-danger/40 toast-error")
 		}
 		for _, msg := range sucMsgs {
 			@toast(msg, "bg-good", "border-line toast-success")
+		}
+	</div>
+}
+
+// ErrorToasts adds messages to a page that is already open.
+templ ErrorToasts(errMsgs []string) {
+	<div hx-swap-oob="beforeend:#toasts">
+		for _, msg := range errMsgs {
+			@toast(msg, "bg-danger", "border-danger/40 toast-error")
 		}
 	</div>
 }

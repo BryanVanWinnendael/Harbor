@@ -303,6 +303,11 @@ details[open]::details-content {
   }
 }
 
+/* A group with no search results left */
+.container-group:not(:has(li:not([hidden]))) {
+  display: none;
+}
+
 [x-cloak],
 [hidden] {
   display: none !important;

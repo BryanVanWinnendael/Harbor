@@ -19,8 +19,7 @@ templ ContainerHome(containers []types.Container) {
 				</section>
 			}
 		</div>
-		<h2>All containers</h2>
-		<div hx-get="/containers" hx-trigger="every 5s">
+		<div id="container-list" hx-get="/containers" hx-trigger="every 5s">
 			@ContainerList(containers)
 		</div>
 	</div>

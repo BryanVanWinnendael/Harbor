@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 
 	"github.com/BryanVanWinnendael/Harbor/dto"
 	"github.com/BryanVanWinnendael/Harbor/views/container_views"
@@ -50,7 +51,42 @@ func (cs *ContainerHandler) getContainers(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get containers"})
 	}
 
-	return renderView(c, container_views.ContainerRefresh(containers))
+	return renderView(c, container_views.ContainerRefresh(containers, nil))
+}
+
+// bulkAction runs one action on every container in the "id" form values and returns the fresh list.
+func (cs *ContainerHandler) bulkAction(c echo.Context) error {
+	run, known := map[string]func(string) error{
+		"start":   cs.ContainerServices.StartContainer,
+		"stop":    cs.ContainerServices.StopContainer,
+		"restart": cs.ContainerServices.RestartContainer,
+		"unpause": cs.ContainerServices.UnpauseContainer,
+	}[c.Param("action")]
+	form, err := c.FormParams()
+	if !known || err != nil || len(form["id"]) == 0 {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "Unknown action or no containers"})
+	}
+
+	errs := make([]error, len(form["id"]))
+	var wg sync.WaitGroup
+	for i, id := range form["id"] {
+		wg.Go(func() { errs[i] = run(id) })
+	}
+	wg.Wait()
+
+	var errMsgs []string
+	for _, err := range errs {
+		if err != nil {
+			errMsgs = append(errMsgs, err.Error())
+		}
+	}
+
+	containers, err := cs.ContainerServices.GetContainers()
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get containers"})
+	}
+
+	return renderView(c, container_views.ContainerRefresh(containers, errMsgs))
 }
 
 func (cs *ContainerHandler) listContainers(c echo.Context) error {

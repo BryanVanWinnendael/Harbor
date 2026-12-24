@@ -21,6 +21,7 @@ func SetupRoutes(e *echo.Echo, ah *AuthHandler, ch *ContainerHandler, ih *ImageH
 	protectedGroup.GET("", ch.listContainers)          // Gets HTML page
 	protectedGroup.GET("containers", ch.getContainers) // Gets JSON data
 	protectedGroup.GET("containers/:id", ch.getContainer)
+	protectedGroup.POST("containers/bulk/:action", ch.bulkAction)
 	protectedGroup.POST("containers/:id/restart", ch.restartContainer)
 	protectedGroup.POST("containers/:id/pause", ch.pauseContainer)
 	protectedGroup.POST("containers/:id/unpause", ch.unpauseContainer)

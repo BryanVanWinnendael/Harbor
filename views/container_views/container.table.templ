@@ -2,9 +2,11 @@ package container_views
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
+	"github.com/BryanVanWinnendael/Harbor/views/partials"
 	"github.com/BryanVanWinnendael/Harbor/views/ui"
 	"github.com/docker/docker/api/types"
 )
@@ -23,35 +25,103 @@ func ports(container types.Container) (labels []string) {
 	return labels
 }
 
-// ContainerRefresh is what the containers page polls; the summary swaps out-of-band.
-templ ContainerRefresh(containers []types.Container) {
+const projectLabel = "com.docker.compose.project"
+
+type containerGroup struct {
+	Name       string
+	Containers []types.Container
+}
+
+// groups puts containers of the same Compose project together, and the rest in a last group without a name.
+func groups(containers []types.Container) (result []containerGroup) {
+	byProject := map[string][]types.Container{}
+	for _, c := range containers {
+		byProject[c.Labels[projectLabel]] = append(byProject[c.Labels[projectLabel]], c)
+	}
+	for _, name := range slices.Sorted(maps.Keys(byProject)) {
+		if name != "" {
+			result = append(result, containerGroup{name, byProject[name]})
+		}
+	}
+	if rest := byProject[""]; len(rest) > 0 {
+		result = append(result, containerGroup{"", rest})
+	}
+	return result
+}
+
+// idsIn lists the containers that are in one of these states.
+func idsIn(containers []types.Container, states ...string) (ids []string) {
+	for _, c := range containers {
+		if slices.Contains(states, c.State) {
+			ids = append(ids, c.ID)
+		}
+	}
+	return ids
+}
+
+templ bulkButton(action, label string, ids []string) {
+	if len(ids) > 0 {
+		<button
+			type="button"
+			hx-post={ "/containers/bulk/" + action }
+			hx-vals={ templ.JSONString(map[string][]string{"id": ids}) }
+			hx-target="#container-list"
+			class="btn"
+		>
+			@ui.Icon(action)
+			{ label }
+		</button>
+	}
+}
+
+// ContainerRefresh is what the containers page polls; the summary and messages swap out-of-band.
+templ ContainerRefresh(containers []types.Container, errMsgs []string) {
 	@ContainerList(containers)
 	@ContainerSummary(containers, true)
+	@partials.ErrorToasts(errMsgs)
 }
 
 templ ContainerList(containers []types.Container) {
 	if len(containers) == 0 {
 		@ui.Empty("No containers yet. Run one from the Images page to get started.")
-	} else {
-		<ul class="flex flex-col gap-2">
-			for _, c := range containers {
-				<li data-text={ strings.Join([]string{ui.Name(c.Names), c.State, c.Image, c.ID, c.Labels["com.docker.compose.project"]}, " ") } class="row">
-					@ui.Tile("containers", stateColor(c.State))
-					<div class="flex-1 min-w-[12rem]">
-						<p class="flex items-center gap-2">
-							<a href={ templ.URL("/containers/" + c.ID) } class="truncate text-sm font-semibold after:absolute after:inset-0 after:rounded-[14px]">{ ui.Name(c.Names) }</a>
-							@ContainerStatus(c.State)
-						</p>
-						<p class="mt-0.5 truncate text-xs text-muted" title={ c.Image }>{ c.Image }</p>
-					</div>
-					<div class="flex flex-wrap gap-1.5">
-						for _, port := range ports(c) {
-							<span class="chip">{ port }</span>
-						}
-					</div>
-					<p class={ "w-full sm:w-48 sm:text-right text-xs", templ.KV("text-danger", strings.Contains(c.Status, "unhealthy")), templ.KV("text-muted", !strings.Contains(c.Status, "unhealthy")) }>{ c.Status }</p>
-				</li>
-			}
-		</ul>
 	}
+	for _, group := range groups(containers) {
+		<section class="container-group mb-6">
+			<header class="flex flex-wrap items-center gap-2 min-h-[34px] mb-2.5">
+				if group.Name == "" {
+					<h2>Containers</h2>
+				} else {
+					<h2>{ group.Name }</h2>
+					<span class="mr-auto text-xs text-muted">{ fmt.Sprintf("%d of %d running", running(group.Containers), len(group.Containers)) }</span>
+					@bulkButton("start", "Start all", idsIn(group.Containers, "exited", "created"))
+					@bulkButton("restart", "Restart all", idsIn(group.Containers, "running"))
+					@bulkButton("stop", "Stop all", idsIn(group.Containers, "running", "paused", "restarting"))
+				}
+			</header>
+			@containerRows(group.Containers)
+		</section>
+	}
+}
+
+templ containerRows(containers []types.Container) {
+	<ul class="flex flex-col gap-2">
+		for _, c := range containers {
+			<li data-text={ strings.Join([]string{ui.Name(c.Names), c.State, c.Image, c.ID, c.Labels[projectLabel]}, " ") } class="row">
+				@ui.Tile("containers", stateColor(c.State))
+				<div class="flex-1 min-w-[12rem]">
+					<p class="flex items-center gap-2">
+						<a href={ templ.URL("/containers/" + c.ID) } class="truncate text-sm font-semibold after:absolute after:inset-0 after:rounded-[14px]">{ ui.Name(c.Names) }</a>
+						@ContainerStatus(c.State)
+					</p>
+					<p class="mt-0.5 truncate text-xs text-muted" title={ c.Image }>{ c.Image }</p>
+				</div>
+				<div class="flex flex-wrap gap-1.5">
+					for _, port := range ports(c) {
+						<span class="chip">{ port }</span>
+					}
+				</div>
+				<p class={ "w-full sm:w-48 sm:text-right text-xs", templ.KV("text-danger", strings.Contains(c.Status, "unhealthy")), templ.KV("text-muted", !strings.Contains(c.Status, "unhealthy")) }>{ c.Status }</p>
+			</li>
+		}
+	</ul>
 }
