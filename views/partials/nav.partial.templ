@@ -19,12 +19,15 @@ templ navLink(href, label, section, current string) {
 
 templ Nav(current string) {
 	<nav id="sidenav" aria-label="Main" class="relative shrink-0 flex items-center md:items-stretch md:flex-col gap-0.5 p-2.5">
-		<div class="flex items-center gap-2.5 px-[3px] py-1 mr-auto md:mr-0 md:mb-3 overflow-hidden whitespace-nowrap">
+		<div class="brand flex items-center gap-2.5 px-[3px] py-1 mr-auto md:mr-0 md:mb-3 overflow-hidden whitespace-nowrap">
 			@ui.Logo()
 			<span class="nav-label hidden sm:block text-sm leading-tight font-bold">
 				Harbor
 				<span class="block text-[11px] font-medium text-muted">Docker manager</span>
 			</span>
+			<button type="button" data-sidebar-toggle title="Toggle sidebar" aria-label="Toggle sidebar" class="hidden md:grid place-items-center shrink-0 w-8 h-8 ml-auto rounded-[7px] text-muted transition-colors hover:bg-raised hover:text-ink">
+				@ui.Icon("collapse")
+			</button>
 		</div>
 		@navLink("/", "Containers", "containers", current)
 		@navLink("/images", "Images", "images", current)
@@ -42,10 +45,6 @@ templ Nav(current string) {
 				</button>
 			}
 		</div>
-		<button type="button" data-sidebar-toggle title="Toggle sidebar" aria-label="Toggle sidebar" class="nav-item !hidden md:!flex">
-			@ui.Icon("collapse")
-			<span class="nav-label">Collapse</span>
-		</button>
 		<div data-sidebar-resize class="hidden md:block absolute inset-y-0 right-0 w-1 rounded-full transition-colors cursor-col-resize select-none touch-none hover:bg-accent"></div>
 	</nav>
 }

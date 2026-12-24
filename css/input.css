@@ -337,6 +337,20 @@ details[open]::details-content {
     width: 58px;
   }
 
+  /* No room for both side by side, so the toggle moves under the logo */
+  [data-collapsed] .brand {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  [data-collapsed] .brand .nav-label {
+    display: none;
+  }
+
+  [data-collapsed] [data-sidebar-toggle] {
+    margin-left: 0;
+  }
+
   [data-collapsed] .theme-picker {
     display: block;
   }
