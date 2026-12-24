@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"fmt"
+	"math"
 	"net/http"
 	"strings"
 
@@ -35,11 +36,13 @@ func NewAuthHandler(us UserServices) *AuthHandler {
 
 	return &AuthHandler{
 		UserServices: us,
+		limit:        loginLimit{tries: map[string]loginTries{}},
 	}
 }
 
 type AuthHandler struct {
 	UserServices UserServices
+	limit        loginLimit
 }
 
 func (ah *AuthHandler) loginHandler(c echo.Context) error {
@@ -50,6 +53,12 @@ func (ah *AuthHandler) loginHandler(c echo.Context) error {
 		tzone := ""
 		if len(c.Request().Header["X-Timezone"]) != 0 {
 			tzone = c.Request().Header["X-Timezone"][0]
+		}
+
+		if wait := ah.limit.try(c.RealIP()); wait > 0 {
+			setFlashmessages(c, "error", fmt.Sprintf("Too many attempts, try again in %.0f minutes", math.Ceil(wait.Minutes())))
+
+			return c.Redirect(http.StatusSeeOther, "/login")
 		}
 
 		user, err := ah.UserServices.CheckUsername(c.FormValue("username"))
@@ -78,6 +87,7 @@ func (ah *AuthHandler) loginHandler(c echo.Context) error {
 
 			return c.Redirect(http.StatusSeeOther, "/login")
 		}
+		ah.limit.reset(c.RealIP())
 
 		sess, err := session.Get(auth_sessions_key, c)
 		if err != nil {

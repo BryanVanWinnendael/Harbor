@@ -22,6 +22,8 @@ func main() {
 	)
 
 	e := echo.New()
+	// Behind a reverse proxy the visitor's address is in a header, which only counts from a private address
+	e.IPExtractor = echo.ExtractIPFromXFFHeader()
 
 	e.Static("/", "assets")
 	e.Static("/css", "css")

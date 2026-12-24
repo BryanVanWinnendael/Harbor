@@ -56,6 +56,7 @@ Every container's variables in one place. Passwords and other secrets stay hidde
 - Jump to any page or container, or stop and restart one, with Ctrl+K
 - Clean up unused containers, images, volumes and networks
 - Works on your phone, with a menu that slides in
+- After 5 failed logins, an address has to wait 15 minutes
 
 ![Command palette](docs/screenshots/palette.webp)
 
