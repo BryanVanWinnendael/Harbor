@@ -122,8 +122,10 @@ func (is *AnalyticsServices) GetTotalUsage() (dto.UsageDTO, error) {
 }
 
 type containerUsage struct {
-	name                  string
-	cpu, memory, memoryMB float64
+	name                                string
+	cpu, memory, memoryMB               float64
+	cpuSeconds, networkBytes, diskBytes float64  // totals since the container started
+	network, disk                       *float64 // bytes per second, once there are two measurements
 }
 
 // runningUsage measures every running container at the same time, and leaves out those that stop meanwhile.
@@ -157,6 +159,15 @@ func (is *AnalyticsServices) runningUsage() ([]containerUsage, error) {
 			usage.memoryMB = float64(stats.MemoryStats.Usage) / 1024 / 1024
 			if stats.MemoryStats.Limit > 0 {
 				usage.memory = float64(stats.MemoryStats.Usage) / float64(stats.MemoryStats.Limit) * 100
+			}
+			usage.cpuSeconds = float64(stats.CPUStats.CPUUsage.TotalUsage) / 1e9
+			for _, network := range stats.Networks {
+				usage.networkBytes += float64(network.RxBytes + network.TxBytes)
+			}
+			for _, entry := range stats.BlkioStats.IoServiceBytesRecursive {
+				if op := strings.ToLower(entry.Op); op == "read" || op == "write" {
+					usage.diskBytes += float64(entry.Value)
+				}
 			}
 			usages[i] = usage
 		})

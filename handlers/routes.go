@@ -58,6 +58,7 @@ func SetupRoutes(e *echo.Echo, ah *AuthHandler, ch *ContainerHandler, ih *ImageH
 	protectedGroup.DELETE("storage/networks/:id", sh.removeNetwork)
 
 	protectedGroup.GET("analytics", anh.getAnalyticsPage)
+	protectedGroup.GET("analytics/history", anh.getHistory)
 	protectedGroup.GET("analytics/usage", anh.getUsage)
 	protectedGroup.GET("analytics/cpu", anh.getContainersCpuUsage)
 	protectedGroup.GET("analytics/memory", anh.getContainersMemoryUsage)

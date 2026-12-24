@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 
 	_ "github.com/mattn/go-sqlite3"
 	"golang.org/x/crypto/bcrypt"
@@ -90,6 +91,14 @@ func createMigrations(db *sql.DB) error {
 	CREATE INDEX IF NOT EXISTS usage_history_time ON usage_history (time);`)
 	if err != nil {
 		return err
+	}
+
+	// Added later, so databases from before need them too
+	for _, column := range []string{"memory_bytes", "network", "disk"} {
+		_, err = db.Exec(`ALTER TABLE usage_history ADD COLUMN ` + column + ` REAL`)
+		if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
+			return err
+		}
 	}
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte("admin"), 8)

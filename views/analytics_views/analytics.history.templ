@@ -1,0 +1,50 @@
+package analytics_views
+
+import (
+	"fmt"
+
+	"github.com/BryanVanWinnendael/Harbor/dto"
+	"github.com/BryanVanWinnendael/Harbor/views/ui"
+	"github.com/docker/go-units"
+)
+
+templ AnalyticsHistory(history *dto.UsageHistory, spikes []dto.Spike) {
+	@ui.Graph("CPU", "", "All containers, 100% is one core", "%", history, history.CPU)
+	@ui.Graph("Memory", "", "All containers", "B", history, history.Memory)
+	@ui.Graph("Network", "", "All containers, in and out", "B/s", history, history.Network)
+	@ui.Graph("Disk", "", "All containers, read and written", "B/s", history, history.Disk)
+	<section class="card p-5 lg:col-span-2">
+		<h2>Biggest spikes</h2>
+		<p class="mt-1 mb-3 text-xs text-muted">When a container used at least twice its average of this period. Open one to see its graphs and logs around that time.</p>
+		if len(spikes) == 0 {
+			<p class="text-muted">No spikes in this period.</p>
+		}
+		<ul class="flex flex-col">
+			for _, s := range spikes {
+				<li>
+					<a href={ templ.URL(spikeURL(s)) } class="flex flex-wrap items-center gap-x-4 gap-y-1 -mx-2 px-2 py-2.5 rounded-lg transition-colors hover:bg-hover">
+						<time data-time={ fmt.Sprint(s.Time) } class="w-44 whitespace-nowrap text-muted tabular-nums"></time>
+						<span class="font-semibold truncate">{ s.Container }</span>
+						<span class="ml-auto tabular-nums">
+							{ s.Kind }
+							<span class="font-semibold text-warn">{ amount(s.Kind, s.Highest) }</span>
+							<span class="text-xs text-muted">average { amount(s.Kind, s.Average) }</span>
+						</span>
+					</a>
+				</li>
+			}
+		</ul>
+	</section>
+}
+
+// spikeURL opens the container at 15 minutes before and after the spike.
+func spikeURL(s dto.Spike) string {
+	return fmt.Sprintf("/containers/%s?range=custom&from=%d&to=%d", s.Container, s.Time-15*60, s.Time+15*60)
+}
+
+func amount(kind string, value float64) string {
+	if kind == "CPU" || kind == "Memory" {
+		return fmt.Sprintf("%.0f%%", value)
+	}
+	return units.HumanSize(value) + "/s"
+}

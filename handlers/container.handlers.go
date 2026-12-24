@@ -152,13 +152,19 @@ func (cs *ContainerHandler) getContainer(c echo.Context) error {
 		return c.Redirect(http.StatusSeeOther, "/")
 	}
 
+	// Links from the analytics page ask for the time around a spike
+	var custom *dto.Period
+	if c.QueryParam("range") == "custom" {
+		custom, _ = getPeriod(c, time.Now())
+	}
+
 	return renderView(c, container_views.ContainerIndex(
 		strings.TrimPrefix(container.Name, "/")+" |",
 		fromProtected,
 		isError,
 		getFlashmessages(c, "error"),
 		getFlashmessages(c, "success"),
-		container_views.Container(container, publishedURLs(container, c.Request().Host)),
+		container_views.Container(container, publishedURLs(container, c.Request().Host), custom),
 	))
 }
 

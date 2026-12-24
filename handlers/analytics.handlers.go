@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"time"
+
 	"github.com/BryanVanWinnendael/Harbor/dto"
 	"github.com/BryanVanWinnendael/Harbor/views/analytics_views"
 	"github.com/labstack/echo/v4"
@@ -12,6 +14,8 @@ type AnalyticsService interface {
 	GetContainersMemoryUsage() (dto.ContainersMemoryUsageDTO, error)
 	GetContainersNetworkUsage() (dto.ContainersNetworkUsageDTO, error)
 	GetContainersDiskUsage() (dto.ContainersDiskUsageDTO, error)
+	GetTotalHistory(period dto.Period) (*dto.UsageHistory, error)
+	GetSpikes(period dto.Period) ([]dto.Spike, error)
 }
 
 func NewAnalyticsHandler(as AnalyticsService) *AnalyticsHandler {
@@ -33,6 +37,28 @@ func (is *AnalyticsHandler) getAnalyticsPage(c echo.Context) error {
 		getFlashmessages(c, "success"),
 		analytics_views.AnalyticsHome(),
 	))
+}
+
+func (is *AnalyticsHandler) getHistory(c echo.Context) error {
+	period, err := getPeriod(c, time.Now())
+	if err != nil || period == nil {
+		return c.JSON(400, map[string]string{"error": "Choose a period"})
+	}
+
+	history, err := is.AnalyticsServices.GetTotalHistory(*period)
+	if err != nil {
+		return c.JSON(500, map[string]string{
+			"error": err.Error(),
+		})
+	}
+	spikes, err := is.AnalyticsServices.GetSpikes(*period)
+	if err != nil {
+		return c.JSON(500, map[string]string{
+			"error": err.Error(),
+		})
+	}
+
+	return renderView(c, analytics_views.AnalyticsHistory(history, spikes))
 }
 
 func (is *AnalyticsHandler) getUsage(c echo.Context) error {

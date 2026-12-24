@@ -46,16 +46,27 @@ type ContainersDiskUsageDTO struct {
 	TotalWriteMB float64
 }
 
-// UsageHistory holds averages per Step seconds, oldest first. Times without a point were not measured.
+// UsageHistory has one point per Step seconds, oldest first. Times without a point were not measured.
 type UsageHistory struct {
-	From   int64
-	To     int64
-	Step   int64
-	CPU    []UsagePoint
-	Memory []UsagePoint
+	From    int64
+	To      int64
+	Step    int64
+	CPU     []UsagePoint
+	Memory  []UsagePoint
+	Network []UsagePoint
+	Disk    []UsagePoint
 }
 
 type UsagePoint struct {
-	Time  int64
-	Value float64
+	Time    int64
+	Average float64
+	Highest float64
+}
+
+type Spike struct {
+	Kind      string
+	Container string
+	Time      int64
+	Highest   float64
+	Average   float64
 }

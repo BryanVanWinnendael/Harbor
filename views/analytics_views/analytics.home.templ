@@ -12,8 +12,14 @@ templ analyticsCard(endpoint, class string) {
 }
 
 templ AnalyticsHome() {
-	@ui.PageHeader("analytics", "Analytics", "What Docker uses on this host")
+	@ui.PageHeader("analytics", "Analytics", "What Docker uses on this host") {
+		@ui.RangePicker([]string{"hour", "day", "week"}, "day", nil)
+	}
 	<div class="page">
+		<div hx-get="/analytics/history" hx-include="#range input" hx-trigger="load, every 60s, change from:#range" hx-sync="this:replace" hx-disinherit="hx-include hx-sync" data-stats class="grid gap-3 lg:grid-cols-2">
+			@ui.Loading()
+		</div>
+		<h2>Right now</h2>
 		<div class="grid gap-3 lg:grid-cols-2">
 			@analyticsCard("usage", "lg:col-span-2") {
 				@AnalyticsUsage(dto.UsageDTO{}, true)

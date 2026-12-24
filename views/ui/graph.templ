@@ -1,0 +1,88 @@
+package ui
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/BryanVanWinnendael/Harbor/dto"
+)
+
+// Graph draws the average as a line and the highest as the area behind it. Units are "%", "B" and "B/s".
+// Without history the browser collects value live.
+templ Graph(label, value, detail, unit string, history *dto.UsageHistory, points []dto.UsagePoint) {
+	<section class="card overflow-hidden flex flex-col">
+		<div class="flex items-baseline justify-between gap-3 p-5 pb-0">
+			<h2>{ label }</h2>
+			<span class="text-xs text-muted">{ detail }</span>
+		</div>
+		<div class="flex items-baseline justify-between gap-3 px-5 py-1">
+			if value != "" {
+				<p class="text-3xl font-bold tracking-tight tabular-nums">{ value }</p>
+			}
+			<p class="text-xs text-muted tabular-nums"></p>
+		</div>
+		<svg
+			data-graph={ label }
+			data-unit={ unit }
+			data-value={ strings.TrimSuffix(value, "%") }
+			if history != nil {
+				data-from={ fmt.Sprint(history.From) }
+				data-to={ fmt.Sprint(history.To) }
+				data-step={ fmt.Sprint(history.Step) }
+				data-points={ templ.JSONString(plain(points)) }
+			}
+			viewBox="0 0 100 40"
+			preserveAspectRatio="none"
+			role="img"
+			class="mt-auto w-full h-20 text-accent"
+		>
+			<path fill="currentColor" fill-opacity="0.15"></path>
+			<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+			<path stroke="currentColor" stroke-opacity="0.6" vector-effect="non-scaling-stroke"></path>
+		</svg>
+	</section>
+}
+
+func plain(points []dto.UsagePoint) [][3]float64 {
+	result := [][3]float64{}
+	for _, p := range points {
+		result = append(result, [3]float64{float64(p.Time), p.Average, p.Highest})
+	}
+	return result
+}
+
+// RangePicker decides which time the graphs and logs show. A custom period can already be chosen.
+templ RangePicker(choices []string, selected string, custom *dto.Period) {
+	<div id="range" role="radiogroup" aria-label="Time shown in the graphs and logs" class="flex sm:ml-auto rounded-[9px] border border-line bg-raised p-[3px]">
+		for _, period := range choices {
+			<label class="grid place-items-center h-[26px] px-2.5 rounded-md text-[11px] font-semibold capitalize text-muted cursor-pointer transition-colors hover:text-ink has-[:checked]:bg-ink/10 has-[:checked]:text-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+				<input type="radio" name="range" value={ period } checked?={ custom == nil && period == selected } class="sr-only"/>
+				{ period }
+			</label>
+		}
+		<input type="radio" name="range" value="custom" checked?={ custom != nil } disabled?={ custom == nil } class="peer sr-only"/>
+		<button type="button" data-dialog-target="dialog-period" class="h-[26px] px-2.5 rounded-md text-[11px] font-semibold text-muted transition-colors hover:text-ink peer-checked:bg-ink/10 peer-checked:text-ink">Custom</button>
+		if custom != nil {
+			<input type="hidden" name="from" value={ fmt.Sprint(custom.From.Unix()) }/>
+			<input type="hidden" name="to" value={ fmt.Sprint(custom.To.Unix()) }/>
+		} else {
+			<input type="hidden" name="from"/>
+			<input type="hidden" name="to"/>
+		}
+	</div>
+	@Dialog("dialog-period", "Choose a time", "Shows exactly this period.", "") {
+		<form id="period-form" hx-boost="false" class="flex flex-col gap-4">
+			<label class="field">
+				From
+				<input type="datetime-local" name="start" required class="input"/>
+			</label>
+			<label class="field">
+				To (optional)
+				<input type="datetime-local" name="end" class="input"/>
+				<span class="font-normal">Leave empty to see one hour, starting at the time above.</span>
+			</label>
+			<p class="text-xs text-muted">Graphs go back 7 days. Logs go back as far as Docker kept them.</p>
+			<button type="submit" class="btn btn-primary w-full">Show</button>
+		</form>
+	}
+}

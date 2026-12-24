@@ -144,7 +144,7 @@ templ Scripts() {
 			});
 
 			// Live graphs: the server sends the current value, the browser remembers the last ones.
-			// The other ranges come with all their points. Points are [seconds, value]
+			// The other ranges come with all their points. Points are [seconds, average, highest]
 			const series = {};
 			let pointer = null;
 			function drawGraph(svg) {
@@ -154,19 +154,31 @@ templ Scripts() {
 					const key = location.pathname + svg.dataset.graph;
 					[to, step] = [Date.now() / 1000, 5];
 					from = to - 200;
-					points = series[key] = (series[key] || []).concat([[to, +svg.dataset.value]]).filter((p) => p[0] >= from);
+					points = series[key] = (series[key] || []).concat([[to, +svg.dataset.value, +svg.dataset.value]]).filter((p) => p[0] >= from);
 				}
-				const peak = Math.max(0, ...points.map((p) => p[1]));
-				const at = (p) => Math.max(0, (p[0] - from) / (to - from) * 100).toFixed(2) + "," + (40 - p[1] / (peak * 1.2 || 1) * 40).toFixed(2);
+				const top = points.reduce((a, b) => b[2] > a[2] ? b : a, [0, 0, 0]);
+				const x = (p) => Math.max(0, (p[0] - from) / (to - from) * 100).toFixed(2);
+				const y = (value) => (40 - value / (top[2] * 1.2 || 1) * 40).toFixed(2);
 				// Nothing was measured in a gap, so don't draw a line through it
 				const parts = [];
-				points.forEach((p, i) => i && p[0] - points[i - 1][0] <= step * 2.5 ? parts.at(-1).push(at(p)) : parts.push([at(p)]));
-				svg.children[0].setAttribute("d", parts.map((p) => "M" + p[0].split(",")[0] + ",40L" + p.join("L") + "L" + p.at(-1).split(",")[0] + ",40Z").join(""));
-				svg.children[1].setAttribute("d", parts.map((p) => "M" + p.join("L") + "h.01").join(""));
-				const summary = points.length ? "Peak " + peak.toFixed(1) + "%" : "Nothing measured";
+				points.forEach((p, i) => i && p[0] - points[i - 1][0] <= step * 2.5 ? parts.at(-1).push(p) : parts.push([p]));
+				svg.children[0].setAttribute("d", parts.map((part) => "M" + x(part[0]) + ",40L" + part.map((p) => x(p) + "," + y(p[2])).join("L") + "L" + x(part.at(-1)) + ",40Z").join(""));
+				svg.children[1].setAttribute("d", parts.map((part) => "M" + part.map((p) => x(p) + "," + y(p[1])).join("L") + "h.01").join(""));
+				const summary = points.length ? "Peak " + amount(top[2], svg.dataset.unit) + (svg.dataset.points ? " · " + graphTime(top[0], to - from) : "") : "Nothing measured";
 				svg.setAttribute("aria-label", svg.dataset.graph + ". " + summary);
 				svg.graph = { points, from, to, summary };
 				readGraph(svg);
+			}
+			function graphTime(seconds, length) {
+				const time = { hour: "2-digit", minute: "2-digit" };
+				if (length < 600) time.second = "2-digit";
+				if (length > 7200) time.weekday = "short";
+				return new Date(seconds * 1000).toLocaleString([], time);
+			}
+			function amount(value, unit) {
+				if (unit === "%") return value.toFixed(1) + "%";
+				const size = value < 1000 ? 0 : Math.min(4, Math.floor(Math.log10(value) / 3));
+				return (value / 1000 ** size).toFixed(size ? 1 : 0) + " " + ["", "k", "M", "G", "T"][size] + unit;
 			}
 			// Shows the point under the pointer, or the peak
 			function readGraph(svg) {
@@ -178,10 +190,8 @@ templ Scripts() {
 				if (inside) {
 					const target = (pointer.x - box.left) / box.width * 100;
 					const p = points.reduce((a, b) => Math.abs(x(b) - target) < Math.abs(x(a) - target) ? b : a);
-					const time = { hour: "2-digit", minute: "2-digit" };
-					if (to - from < 600) time.second = "2-digit";
-					if (to - from > 90000) time.weekday = "short";
-					text = new Date(p[0] * 1000).toLocaleString([], time) + " · " + p[1].toFixed(1) + "%";
+					const [average, highest] = [p[1], p[2]].map((value) => amount(value, svg.dataset.unit));
+					text = graphTime(p[0], to - from) + " · " + (average === highest ? average : "average " + average + ", highest " + highest);
 					line = "M" + Math.max(0, x(p)) + ",0V40";
 				}
 				svg.previousElementSibling.lastElementChild.textContent = text;
@@ -249,6 +259,7 @@ templ Scripts() {
 			// Logs stream in, and follow new lines unless you scrolled up
 			// shortcut: one open connection per tab, browsers allow 6 per site without HTTP/2
 			let logs, stopLogs;
+			on("htmx:load", labelRange);
 			on("htmx:load", function () {
 				const pre = document.querySelector("[data-logs]");
 				if (pre === logs) return;
@@ -278,6 +289,14 @@ templ Scripts() {
 				stats.querySelectorAll("[data-graph]").forEach((svg) => { svg.previousElementSibling.lastElementChild.textContent = "Loading…"; });
 				streamLogs();
 			});
+			// The Custom button shows the chosen period
+			function labelRange() {
+				const range = document.getElementById("range");
+				if (!range) return;
+				const [from, to] = ["from", "to"].map((name) => new Date(range.querySelector(`[name=${name}]`).value * 1000));
+				const format = new Intl.DateTimeFormat([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+				range.querySelector("button").textContent = range.querySelector("[value=custom]").checked ? format.formatRange(from, to) : "Custom";
+			}
 			// A period chosen by hand becomes the "custom" choice of the picker, in the browser's time zone
 			on("input", (e) => { if (e.target.closest("#period-form")) e.target.form.elements.end.setCustomValidity(""); });
 			on("submit", function (e) {
@@ -294,10 +313,10 @@ templ Scripts() {
 				const [range, choice] = [document.getElementById("range"), document.querySelector("#range [value=custom]")];
 				range.querySelector("[name=from]").value = from / 1000;
 				range.querySelector("[name=to]").value = to / 1000;
-				range.querySelector("button").textContent = new Intl.DateTimeFormat([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).formatRange(from, to);
 				form.closest("dialog").close();
 				choice.disabled = false;
 				choice.checked = true;
+				labelRange();
 				choice.dispatchEvent(new Event("change", { bubbles: true }));
 			});
 			const logTime = new Intl.DateTimeFormat([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -330,6 +349,7 @@ templ Scripts() {
 				markSelected();
 				target.removeAttribute("data-switching");
 				target.querySelectorAll("[data-graph]").forEach(drawGraph);
+				target.querySelectorAll("[data-time]").forEach((t) => { t.textContent = new Date(t.dataset.time * 1000).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); });
 				if (target.id === "console-box") target.scrollTop = target.scrollHeight;
 			});
 

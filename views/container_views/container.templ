@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/BryanVanWinnendael/Harbor/dto"
 	"github.com/BryanVanWinnendael/Harbor/views/ui"
 	"github.com/docker/docker/api/types"
 )
@@ -25,7 +26,7 @@ templ action(containerID, name, label, class string) {
 	</button>
 }
 
-templ Container(container types.ContainerJSON, urls map[string]string) {
+templ Container(container types.ContainerJSON, urls map[string]string, custom *dto.Period) {
 	@ui.PageHeader("containers", strings.TrimPrefix(container.Name, "/"), container.Config.Image) {
 		<div hx-get={ "/containers/" + container.ID + "/status" } hx-trigger="every 5s" class="flex">
 			@ContainerStatus(container.State.Status)
@@ -49,7 +50,7 @@ templ Container(container types.ContainerJSON, urls map[string]string) {
 			@action(container.ID, "recreate", "Recreate", "")
 			@ContainerBash(container.ID)
 			@ContainerRemove(container.ID)
-			@RangePicker()
+			@ui.RangePicker([]string{"live", "hour", "day", "week"}, "live", custom)
 		</div>
 		<div hx-get={ "/containers/" + container.ID + "/stats" } hx-include="#range input" hx-trigger="load, every 5s, change from:#range" hx-sync="this:replace" data-stats class="grid gap-3 lg:grid-cols-3 shrink-0 lg:min-h-[12rem]">
 			@ui.Loading()

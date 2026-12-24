@@ -1,6 +1,8 @@
 package services
 
 import (
+	"database/sql"
+	"fmt"
 	"log"
 	"time"
 
@@ -11,15 +13,43 @@ const historyKept = 7 * 24 * time.Hour
 
 // RecordHistory saves what every running container uses, once a minute, for as long as Harbor runs.
 func (is *AnalyticsServices) RecordHistory() {
+	previous := map[string]containerUsage{}
+	var before time.Time
+
 	for ; ; time.Sleep(time.Minute) {
 		usages, err := is.runningUsage()
 		if err != nil {
 			continue // Docker is unreachable, which leaves a gap
 		}
-		if err := is.saveHistory(usages, time.Now()); err != nil {
+
+		now, current := time.Now(), map[string]containerUsage{}
+		for i, u := range usages {
+			current[u.name] = u
+			if old, ok := previous[u.name]; ok {
+				usages[i] = u.since(old, now.Sub(before).Seconds())
+			}
+		}
+		previous, before = current, now
+
+		if err := is.saveHistory(usages, now); err != nil {
 			log.Println("Couldn't save the usage history:", err)
 		}
 	}
+}
+
+// since turns Docker's ever growing totals into the average over the time between two measurements,
+// so that nothing in between is missed.
+func (u containerUsage) since(old containerUsage, seconds float64) containerUsage {
+	average := func(total, oldTotal float64) float64 {
+		if total < oldTotal {
+			oldTotal = 0 // the container restarted, which resets its totals
+		}
+		return (total - oldTotal) / seconds
+	}
+	network, disk := average(u.networkBytes, old.networkBytes), average(u.diskBytes, old.diskBytes)
+	u.cpu = average(u.cpuSeconds, old.cpuSeconds) * 100
+	u.network, u.disk = &network, &disk
+	return u
 }
 
 func (is *AnalyticsServices) saveHistory(usages []containerUsage, now time.Time) error {
@@ -30,7 +60,8 @@ func (is *AnalyticsServices) saveHistory(usages []containerUsage, now time.Time)
 	defer tx.Rollback()
 
 	for _, u := range usages {
-		if _, err := tx.Exec(`INSERT OR REPLACE INTO usage_history (time, container, cpu, memory) VALUES (?, ?, ?, ?)`, now.Unix(), u.name, u.cpu, u.memory); err != nil {
+		if _, err := tx.Exec(`INSERT OR REPLACE INTO usage_history (time, container, cpu, memory, memory_bytes, network, disk) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+			now.Unix(), u.name, u.cpu, u.memory, u.memoryMB*1024*1024, u.network, u.disk); err != nil {
 			return err
 		}
 	}
@@ -45,10 +76,19 @@ func (is *AnalyticsServices) GetHistory(container string, period *dto.Period) (*
 	if period == nil {
 		return nil, nil
 	}
+	return is.history(`SELECT time, cpu, memory, network, disk FROM usage_history WHERE time BETWEEN ? AND ? AND container = ?`, *period, container)
+}
 
-	history := &dto.UsageHistory{From: period.From.Unix(), To: period.To.Unix(), Step: historyStep(period.To.Sub(period.From))}
-	rows, err := is.store.Db.Query(`SELECT time / ? * ?, AVG(cpu), AVG(memory) FROM usage_history
-		WHERE container = ? AND time BETWEEN ? AND ? GROUP BY 1 ORDER BY 1`, history.Step, history.Step, container, history.From, history.To)
+// GetTotalHistory adds up all containers. Its memory is in bytes, because percentages of different limits don't add up.
+func (is *AnalyticsServices) GetTotalHistory(period dto.Period) (*dto.UsageHistory, error) {
+	return is.history(`SELECT time, SUM(cpu) AS cpu, SUM(memory_bytes) AS memory, SUM(network) AS network, SUM(disk) AS disk
+		FROM usage_history WHERE time BETWEEN ? AND ? GROUP BY time`, period)
+}
+
+func (is *AnalyticsServices) history(measurements string, period dto.Period, args ...any) (*dto.UsageHistory, error) {
+	h := &dto.UsageHistory{From: period.From.Unix(), To: period.To.Unix(), Step: historyStep(period.To.Sub(period.From))}
+	rows, err := is.store.Db.Query(fmt.Sprintf(`SELECT time / %d * %[1]d, AVG(cpu), MAX(cpu), AVG(memory), MAX(memory), AVG(network), MAX(network), AVG(disk), MAX(disk)
+		FROM (%s) GROUP BY 1 ORDER BY 1`, h.Step, measurements), append([]any{h.From, h.To}, args...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -56,14 +96,46 @@ func (is *AnalyticsServices) GetHistory(container string, period *dto.Period) (*
 
 	for rows.Next() {
 		var time int64
-		var cpu, memory float64
-		if err := rows.Scan(&time, &cpu, &memory); err != nil {
+		var values [8]sql.NullFloat64
+		if err := rows.Scan(&time, &values[0], &values[1], &values[2], &values[3], &values[4], &values[5], &values[6], &values[7]); err != nil {
 			return nil, err
 		}
-		history.CPU = append(history.CPU, dto.UsagePoint{Time: time, Value: cpu})
-		history.Memory = append(history.Memory, dto.UsagePoint{Time: time, Value: memory})
+		for i, points := range []*[]dto.UsagePoint{&h.CPU, &h.Memory, &h.Network, &h.Disk} {
+			if average, highest := values[2*i], values[2*i+1]; average.Valid {
+				*points = append(*points, dto.UsagePoint{Time: time, Average: average.Float64, Highest: highest.Float64})
+			}
+		}
 	}
-	return history, rows.Err()
+	return h, rows.Err()
+}
+
+// GetSpikes finds, for each container, the moment it used far more than its average in the period. The biggest come first.
+func (is *AnalyticsServices) GetSpikes(period dto.Period) ([]dto.Spike, error) {
+	// A spike is at least twice the average, and enough above it to matter.
+	// SQLite takes time from the row that has the MAX
+	const spikes = `SELECT '%s' AS kind, container, time, MAX(%s) AS highest, AVG(%[2]s) AS average FROM usage_history
+		WHERE time BETWEEN ?1 AND ?2 GROUP BY container HAVING highest >= 2 * average AND highest - average >= %d`
+
+	rows, err := is.store.Db.Query(fmt.Sprintf("SELECT * FROM (%s UNION ALL %s UNION ALL %s UNION ALL %s) ORDER BY highest / MAX(average, 0.01) DESC LIMIT 8",
+		fmt.Sprintf(spikes, "CPU", "cpu", 15),
+		fmt.Sprintf(spikes, "Memory", "memory", 10),
+		fmt.Sprintf(spikes, "Network", "network", 1_000_000),
+		fmt.Sprintf(spikes, "Disk", "disk", 5_000_000),
+	), period.From.Unix(), period.To.Unix())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	result := []dto.Spike{}
+	for rows.Next() {
+		var s dto.Spike
+		if err := rows.Scan(&s.Kind, &s.Container, &s.Time, &s.Highest, &s.Average); err != nil {
+			return nil, err
+		}
+		result = append(result, s)
+	}
+	return result, rows.Err()
 }
 
 // historyStep is how many seconds one point covers, so that a graph has at most 100 points.
