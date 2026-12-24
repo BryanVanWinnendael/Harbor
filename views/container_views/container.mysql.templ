@@ -9,7 +9,8 @@ templ ContainerMysql() {
 	</button>
 	@ui.Dialog("dialog-mysql", "New MySQL database", "Creates a MySQL container with the credentials you set here.", "") {
 		<form
-			hx-headers="js:{'X-TimeZone': Intl.DateTimeFormat().resolvedOptions().timeZone}"
+			data-progress
+			hx-boost="false"
 			action="/mysql/create"
 			method="post"
 			class="flex flex-col gap-4"
@@ -34,6 +35,7 @@ templ ContainerMysql() {
 				<input type="checkbox" name="public" class="checkbox mt-0.5"/>
 				<span><span class="font-medium text-ink">Allow other devices to connect</span><br/>Off means only programs on the Docker host can reach the port.</span>
 			</label>
+			@ui.Progress()
 			<button type="submit" class="btn btn-primary w-full">Create database</button>
 		</form>
 	}

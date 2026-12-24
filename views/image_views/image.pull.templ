@@ -9,7 +9,8 @@ templ ImagePull() {
 	</button>
 	@ui.Dialog("dialog-pull-image", "Pull image", "Download an image from Docker Hub or another registry.", "") {
 		<form
-			hx-headers="js:{'X-TimeZone': Intl.DateTimeFormat().resolvedOptions().timeZone}"
+			data-progress
+			hx-boost="false"
 			action="/images/pull"
 			method="post"
 			class="flex flex-col gap-4"
@@ -18,6 +19,7 @@ templ ImagePull() {
 				Image
 				<input autocomplete="off" class="input" type="text" name="image" placeholder="nginx:latest" required/>
 			</label>
+			@ui.Progress()
 			<button type="submit" class="btn btn-primary w-full">Pull image</button>
 		</form>
 	}

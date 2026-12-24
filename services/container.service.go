@@ -141,14 +141,14 @@ func (cs *ContainerServices) RemoveContainer(id string) error {
 	return nil
 }
 
-func (cs *ContainerServices) SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort string, public bool) error {
+func (cs *ContainerServices) SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort string, public bool, progress Progress) error {
 	hostIP := "127.0.0.1"
 	if public {
 		hostIP = "0.0.0.0"
 	}
 
 	imageName := "mysql:latest"
-	if err := pullImage(cs.cli, imageName); err != nil {
+	if err := pullImage(cs.cli, imageName, progress); err != nil {
 		return fmt.Errorf("error pulling image: %w", err)
 	}
 

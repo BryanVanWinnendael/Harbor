@@ -74,3 +74,13 @@ templ Dialog(id, title, description, class string) {
 templ Loading() {
 	<p data-loading class="text-muted animate-pulse">Loading…</p>
 }
+
+// Progress goes in a form with data-progress, which then shows how far the server is.
+templ Progress() {
+	<div data-progress-status hidden role="status">
+		<p class="text-xs text-muted break-words"></p>
+		<div class="mt-2 h-1.5 rounded-full bg-ink/10">
+			<div class="bar h-full rounded-full bg-accent"></div>
+		</div>
+	</div>
+}

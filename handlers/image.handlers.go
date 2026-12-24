@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 
+	"github.com/BryanVanWinnendael/Harbor/services"
 	"github.com/BryanVanWinnendael/Harbor/views/image_views"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/image"
@@ -14,7 +15,7 @@ type ImageService interface {
 	GetImages() ([]image.Summary, error)
 	RemoveImage(id string) error
 	GetUsedContainers(id string) ([]types.Container, error)
-	PullImage(imageString string) error
+	PullImage(imageString string, progress services.Progress) error
 	CreateContainer(id, mappedPort, name, env string) error
 }
 
@@ -78,16 +79,9 @@ func (is *ImageHandler) getUsedContainers(c echo.Context) error {
 }
 
 func (is *ImageHandler) pullImage(c echo.Context) error {
-	imageString := c.FormValue("image")
-	err := is.ImageServices.PullImage(imageString)
-	if err != nil {
-		isError = true
-		setFlashmessages(c, "error", "Failed to pull image")
-		return c.Redirect(http.StatusSeeOther, "/images")
-	}
-
-	setFlashmessages(c, "success", "Image pulled successfully")
-	return c.Redirect(http.StatusSeeOther, "/images")
+	return streamProgress(c, func(progress services.Progress) error {
+		return is.ImageServices.PullImage(c.FormValue("image"), progress)
+	})
 }
 
 func (is *ImageHandler) createContainer(c echo.Context) error {

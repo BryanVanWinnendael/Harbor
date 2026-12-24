@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/BryanVanWinnendael/Harbor/dto"
+	"github.com/BryanVanWinnendael/Harbor/services"
 	"github.com/BryanVanWinnendael/Harbor/views/container_views"
 	"github.com/docker/docker/api/types"
 
@@ -27,7 +28,7 @@ type ContainerService interface {
 	StartContainer(id string) error
 	RecreateContainer(id string) error
 	RemoveContainer(id string) error
-	SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort string, public bool) error
+	SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort string, public bool, progress services.Progress) error
 	ExecCommandInContainer(id, cmd string) (string, string, error)
 	GetContainerStats(containerID string) (*dto.ContainerStats, error)
 	PruneContainers() (string, error)
@@ -154,15 +155,6 @@ func (cs *ContainerHandler) getContainerStatus(c echo.Context) error {
 	return renderView(c, container_views.ContainerStatus(container.State.Status))
 }
 
-// flushWriter sends every write to the browser right away.
-type flushWriter struct{ *echo.Response }
-
-func (w flushWriter) Write(b []byte) (int, error) {
-	n, err := w.Response.Write(b)
-	w.Flush()
-	return n, err
-}
-
 func (cs *ContainerHandler) getContainerLogs(c echo.Context) error {
 	return cs.sendLogs(c, true)
 }
@@ -180,10 +172,8 @@ func (cs *ContainerHandler) downloadContainerLogs(c echo.Context) error {
 
 func (cs *ContainerHandler) sendLogs(c echo.Context, follow bool) error {
 	ctx := c.Request().Context()
-	c.Response().Header().Set(echo.HeaderContentType, "text/plain; charset=utf-8")
-	c.Response().Header().Set("X-Accel-Buffering", "no") // nginx would hold back new lines
 
-	err := cs.ContainerServices.StreamContainerLogs(ctx, c.Param("id"), follow, flushWriter{c.Response()})
+	err := cs.ContainerServices.StreamContainerLogs(ctx, c.Param("id"), follow, newTextStream(c))
 	if err == nil || ctx.Err() != nil {
 		return nil
 	}
@@ -298,15 +288,9 @@ func (cs *ContainerHandler) setupMySQLContainer(c echo.Context) error {
 	databaseName := c.FormValue("databaseName")
 	hostPort := c.FormValue("hostPort")
 
-	err := cs.ContainerServices.SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort, c.FormValue("public") != "")
-	if err != nil {
-		setFlashmessages(c, "error", "Failed to setup MySQL container")
-		return c.Redirect(http.StatusSeeOther, "/")
-	}
-
-	setFlashmessages(c, "success", "MySQL container setup successfully")
-
-	return c.Redirect(http.StatusSeeOther, "/")
+	return streamProgress(c, func(progress services.Progress) error {
+		return cs.ContainerServices.SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort, c.FormValue("public") != "", progress)
+	})
 }
 
 func (cs *ContainerHandler) execCommandInContainer(c echo.Context) error {

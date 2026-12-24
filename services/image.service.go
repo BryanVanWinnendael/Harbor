@@ -2,10 +2,7 @@ package services
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
-	"io"
 	"strings"
 
 	"github.com/docker/docker/api/types"
@@ -71,29 +68,8 @@ func (is *ImageServices) GetUsedContainers(id string) ([]types.Container, error)
 	return usedContainers, nil
 }
 
-func (is *ImageServices) PullImage(imageString string) error {
-	return pullImage(is.cli, imageString)
-}
-
-// pullImage waits for the download: Docker reports progress, and late errors, in the response body
-func pullImage(cli *client.Client, name string) error {
-	body, err := cli.ImagePull(context.Background(), name, image.PullOptions{})
-	if err != nil {
-		return err
-	}
-	defer body.Close()
-
-	for dec := json.NewDecoder(body); ; {
-		var progress struct{ Error string }
-		if err := dec.Decode(&progress); err == io.EOF {
-			return nil
-		} else if err != nil {
-			return err
-		}
-		if progress.Error != "" {
-			return errors.New(progress.Error)
-		}
-	}
+func (is *ImageServices) PullImage(imageString string, progress Progress) error {
+	return pullImage(is.cli, imageString, progress)
 }
 
 func (is *ImageServices) CreateContainer(id, mappedPort, name, env string) error {
