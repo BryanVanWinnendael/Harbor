@@ -308,10 +308,24 @@ details[open]::details-content {
   }
 }
 
-/* Also shown while the first lines load */
 #log-content:empty::before {
-  content: "Waiting for logs…";
+  content: "No logs in this period";
   color: rgb(var(--muted));
+}
+
+#log-content[data-state="loading"]:empty::before {
+  content: "Loading logs…";
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+/* Another time was chosen and its graphs are not there yet */
+[data-switching] [data-graph],
+.page:has([data-switching]) #range label:has(:checked) {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% { opacity: 0.25; }
 }
 
 /* A group with no search results left */

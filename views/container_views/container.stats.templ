@@ -47,9 +47,9 @@ func pairs(points []dto.UsagePoint) [][2]float64 {
 	return result
 }
 
-// RangePicker decides how far back the graphs go.
+// RangePicker decides which time the graphs and logs show.
 templ RangePicker() {
-	<div id="range" role="radiogroup" aria-label="Graph range" class="flex sm:ml-auto rounded-[9px] border border-line bg-raised p-[3px]">
+	<div id="range" role="radiogroup" aria-label="Time shown in the graphs and logs" class="flex sm:ml-auto rounded-[9px] border border-line bg-raised p-[3px]">
 		for _, period := range []string{"live", "hour", "day", "week"} {
 			<label class="grid place-items-center h-[26px] px-2.5 rounded-md text-[11px] font-semibold capitalize text-muted cursor-pointer transition-colors hover:text-ink has-[:checked]:bg-ink/10 has-[:checked]:text-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
 				<input type="radio" name="range" value={ period } checked?={ period == "live" } class="sr-only"/>

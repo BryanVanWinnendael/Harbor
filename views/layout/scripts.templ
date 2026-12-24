@@ -189,7 +189,7 @@ templ Scripts() {
 			}
 			on("pointermove", function (e) {
 				pointer = { x: e.clientX, y: e.clientY };
-				document.querySelectorAll("[data-graph]").forEach((svg) => svg.graph && readGraph(svg));
+				document.querySelectorAll("[data-stats]:not([data-switching]) [data-graph]").forEach((svg) => svg.graph && readGraph(svg));
 			});
 
 			// Only page changes get the browser's page transition, polled updates swap quietly
@@ -204,9 +204,10 @@ templ Scripts() {
 			});
 
 			// Calls onLines with every batch of complete lines while the response is still coming in
-			async function readLines(url, options, onLines) {
+			async function readLines(url, options, onLines, onStart) {
 				const response = await fetch(url, options);
 				if (!response.ok) throw new Error(response.statusText);
+				if (onStart) onStart();
 				const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
 				let rest = "";
 				for (;;) {
@@ -248,26 +249,52 @@ templ Scripts() {
 			// Logs stream in, and follow new lines unless you scrolled up
 			// shortcut: one open connection per tab, browsers allow 6 per site without HTTP/2
 			let logs, stopLogs;
-			on("htmx:load", async function () {
+			on("htmx:load", function () {
 				const pre = document.querySelector("[data-logs]");
 				if (pre === logs) return;
-				if (stopLogs) stopLogs.abort();
 				logs = pre;
-				const stop = stopLogs = new AbortController();
-				while (pre && !stop.signal.aborted) {
+				streamLogs();
+			});
+			async function streamLogs() {
+				if (stopLogs) stopLogs.abort();
+				if (!logs) return;
+				const [pre, stop] = [logs, stopLogs = new AbortController()];
+				const query = "?" + new URLSearchParams([...document.querySelectorAll("#range input:checked, #range [type=hidden]")].map((i) => [i.name, i.value]));
+				const download = document.querySelector("[data-log-download]");
+				download.search = query;
+				while (!stop.signal.aborted) {
 					pre.replaceChildren();
-					await readLines(pre.dataset.logs, { signal: stop.signal }, (lines) => addLogs(pre, lines)).catch(() => {});
+					pre.dataset.state = "loading";
+					await readLines(pre.dataset.logs + query, { signal: stop.signal }, (lines) => addLogs(pre, lines), () => { pre.dataset.state = "ready"; }).catch(() => {});
 					await new Promise((retry) => setTimeout(retry, 3000));
 				}
+			}
+			// Another time was chosen: show that the graphs and logs are being fetched
+			on("change", function (e) {
+				if (!e.target.closest("#range")) return;
+				const stats = document.querySelector("[data-stats]");
+				stats.setAttribute("data-switching", "");
+				stats.querySelectorAll("[data-graph]").forEach((svg) => { svg.previousElementSibling.lastElementChild.textContent = "Loading…"; });
+				streamLogs();
 			});
+			const logTime = new Intl.DateTimeFormat([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 			function addLogs(pre, lines) {
 				const box = pre.parentElement;
 				const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 10;
-				pre.append(...lines.slice(-5000).map(function (text) {
+				pre.append(...lines.slice(-5000).map(function (raw) {
+					// Docker puts the time in front of every line
+					const [, time, text] = raw.match(/^(\d{4}-\d\d-\d\dT\S+) ?(.*)$/s) || [null, "", raw];
 					const line = document.createElement("div");
 					line.textContent = text.replace(/\x1b\[[0-9;?]*[A-Za-z]|\r/g, "") || " ";
 					if (/\b(error|fatal|panic|exception|critical|failed|failure)\b/i.test(text)) line.className = "text-danger";
 					else if (/\bwarn(ing)?\b/i.test(text)) line.className = "text-warn";
+					if (time) {
+						const label = document.createElement("time");
+						label.textContent = logTime.format(new Date(time)) + "  ";
+						label.dateTime = time;
+						label.className = "text-muted";
+						line.prepend(label);
+					}
 					line.hidden = !matches(line);
 					return line;
 				}));
@@ -278,6 +305,7 @@ templ Scripts() {
 				const target = e.detail.target;
 				filter();
 				markSelected();
+				target.removeAttribute("data-switching");
 				target.querySelectorAll("[data-graph]").forEach(drawGraph);
 				if (target.id === "console-box") target.scrollTop = target.scrollHeight;
 			});

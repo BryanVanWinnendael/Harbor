@@ -24,7 +24,8 @@ type ContainerService interface {
 	RestartContainer(id string) error
 	PauseContainer(id string) error
 	UnpauseContainer(id string) error
-	StreamContainerLogs(ctx context.Context, id string, follow bool, w io.Writer) error
+	StreamContainerLogs(ctx context.Context, id string, period *dto.Period, w io.Writer) error
+	DownloadContainerLogs(ctx context.Context, id string, period *dto.Period, w io.Writer) error
 	StopContainer(id string) error
 	StartContainer(id string) error
 	RecreateContainer(id string) error
@@ -39,7 +40,7 @@ type ContainerService interface {
 }
 
 type HistoryService interface {
-	GetHistory(container, period string, now time.Time) (*dto.UsageHistory, error)
+	GetHistory(container string, period *dto.Period) (*dto.UsageHistory, error)
 }
 
 func NewContainerHandler(cs ContainerService, hs HistoryService) *ContainerHandler {
@@ -170,8 +171,18 @@ func (cs *ContainerHandler) getContainerStatus(c echo.Context) error {
 	return renderView(c, container_views.ContainerStatus(container.State.Status))
 }
 
+// getPeriod is the time chosen above the graphs, or nil for live.
+func getPeriod(c echo.Context) *dto.Period {
+	now := time.Now()
+	length, ok := map[string]time.Duration{"hour": time.Hour, "day": 24 * time.Hour, "week": 7 * 24 * time.Hour}[c.QueryParam("range")]
+	if !ok {
+		return nil
+	}
+	return &dto.Period{From: now.Add(-length), To: now, Follow: true}
+}
+
 func (cs *ContainerHandler) getContainerLogs(c echo.Context) error {
-	return cs.sendLogs(c, true)
+	return cs.sendLogs(c, cs.ContainerServices.StreamContainerLogs)
 }
 
 func (cs *ContainerHandler) downloadContainerLogs(c echo.Context) error {
@@ -182,13 +193,13 @@ func (cs *ContainerHandler) downloadContainerLogs(c echo.Context) error {
 
 	name := strings.TrimPrefix(container.Name, "/") + ".log"
 	c.Response().Header().Set(echo.HeaderContentDisposition, "attachment; filename="+name)
-	return cs.sendLogs(c, false)
+	return cs.sendLogs(c, cs.ContainerServices.DownloadContainerLogs)
 }
 
-func (cs *ContainerHandler) sendLogs(c echo.Context, follow bool) error {
+func (cs *ContainerHandler) sendLogs(c echo.Context, send func(context.Context, string, *dto.Period, io.Writer) error) error {
 	ctx := c.Request().Context()
 
-	err := cs.ContainerServices.StreamContainerLogs(ctx, c.Param("id"), follow, newTextStream(c))
+	err := send(ctx, c.Param("id"), getPeriod(c), newTextStream(c))
 	if err == nil || ctx.Err() != nil {
 		return nil
 	}
@@ -331,7 +342,7 @@ func (cs *ContainerHandler) getContainerStats(c echo.Context) error {
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get container stats"})
 	}
-	history, err := cs.HistoryServices.GetHistory(strings.TrimPrefix(container.Name, "/"), c.QueryParam("range"), time.Now())
+	history, err := cs.HistoryServices.GetHistory(strings.TrimPrefix(container.Name, "/"), getPeriod(c))
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get usage history"})
 	}

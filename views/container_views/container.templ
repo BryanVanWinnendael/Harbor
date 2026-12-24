@@ -51,14 +51,14 @@ templ Container(container types.ContainerJSON, urls map[string]string) {
 			@ContainerRemove(container.ID)
 			@RangePicker()
 		</div>
-		<div hx-get={ "/containers/" + container.ID + "/stats" } hx-include="#range input" hx-trigger="load, every 5s, change from:#range" class="grid gap-3 lg:grid-cols-3 shrink-0 lg:min-h-[12rem]">
+		<div hx-get={ "/containers/" + container.ID + "/stats" } hx-include="#range input" hx-trigger="load, every 5s, change from:#range" hx-sync="this:replace" data-stats class="grid gap-3 lg:grid-cols-3 shrink-0 lg:min-h-[12rem]">
 			@ui.Loading()
 		</div>
 		<section class="card flex flex-col h-[60vh] md:h-auto md:flex-1 md:min-h-[16rem] overflow-hidden">
 			<div class="flex items-center gap-2 pl-5 pr-3 py-2.5 border-b border-line">
 				<h2 class="mr-auto">Logs</h2>
 				@ui.Search("Search logs")
-				<a href={ templ.URL("/containers/" + container.ID + "/logs/download") } download hx-boost="false" class="btn">
+				<a href={ templ.URL("/containers/" + container.ID + "/logs/download") } data-log-download download hx-boost="false" class="btn">
 					@ui.Icon("pull")
 					<span class="hidden sm:inline">Download</span>
 				</a>

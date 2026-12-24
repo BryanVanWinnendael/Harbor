@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/BryanVanWinnendael/Harbor/db"
+	"github.com/BryanVanWinnendael/Harbor/dto"
 )
 
 func TestHistoryAveragesAndForgets(t *testing.T) {
@@ -28,14 +29,18 @@ func TestHistoryAveragesAndForgets(t *testing.T) {
 	save(time.Minute, "db", 50)
 	save(0, "web", 40)
 
-	day, err := is.GetHistory("web", "day", now)
+	last := func(length time.Duration) *dto.Period { return &dto.Period{From: now.Add(-length), To: now} }
+	day, err := is.GetHistory("web", last(24*time.Hour))
 	if err != nil || len(day.CPU) != 2 || day.CPU[0].Value != 20 || day.Memory[0].Value != 10 || day.CPU[1].Value != 40 {
 		t.Errorf("day = %+v, %v", day, err)
 	}
-	if hour, _ := is.GetHistory("web", "hour", now); len(hour.CPU) != 1 {
+	if hour, _ := is.GetHistory("web", last(time.Hour)); len(hour.CPU) != 1 {
 		t.Errorf("hour = %+v", hour)
 	}
-	if live, err := is.GetHistory("web", "live", now); live != nil || err != nil {
+	if early, _ := is.GetHistory("web", &dto.Period{From: now.Add(-3 * time.Hour), To: now.Add(-time.Hour)}); len(early.CPU) != 1 || early.CPU[0].Value != 20 {
+		t.Errorf("a period in the past = %+v", early)
+	}
+	if live, err := is.GetHistory("web", nil); live != nil || err != nil {
 		t.Errorf("live = %+v, %v", live, err)
 	}
 
