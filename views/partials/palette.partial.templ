@@ -1,0 +1,75 @@
+package partials
+
+import (
+	"github.com/BryanVanWinnendael/Harbor/views/ui"
+	"github.com/docker/docker/api/types"
+)
+
+// Palette opens with Ctrl+K; its items load each time, so they match the containers of that moment.
+templ Palette() {
+	<dialog id="palette" closedby="any" aria-label="Command palette" class="!p-0 !mt-[12vh] !max-w-lg overflow-hidden">
+		<label class="flex items-center gap-3 px-4 border-b border-line text-muted">
+			@ui.Icon("search")
+			<input
+				type="text"
+				role="combobox"
+				aria-expanded="true"
+				aria-controls="palette-list"
+				aria-label="Search pages, containers and actions"
+				placeholder="Jump to a page or container, or type stop, restart…"
+				autocomplete="off"
+				class="flex-1 h-12 px-0 border-0 bg-transparent text-sm text-ink placeholder:text-muted focus:ring-0"
+			/>
+		</label>
+		<ul id="palette-list" role="listbox" class="max-h-[50vh] overflow-y-auto p-2"></ul>
+		<p id="palette-empty" hidden class="px-4 pb-5 text-center text-muted">Nothing found</p>
+	</dialog>
+}
+
+// more items only show up once you type, or they would bury the pages and containers.
+templ paletteItem(icon, label, detail string, more bool, attrs templ.Attributes) {
+	<li role="presentation" data-more?={ more }>
+		<a
+			role="option"
+			tabindex="-1"
+			class="flex items-center gap-3 h-9 px-2.5 rounded-lg cursor-pointer aria-selected:bg-ink/10"
+			{ attrs... }
+		>
+			<span class="text-muted">
+				@ui.Icon(icon)
+			</span>
+			<span class="truncate font-medium">{ label }</span>
+			<span class="ml-auto shrink-0 text-xs text-muted capitalize">{ detail }</span>
+		</a>
+	</li>
+}
+
+func post(c types.Container, action string) templ.Attributes {
+	return templ.Attributes{"hx-post": "/containers/" + c.ID + "/" + action, "hx-target": "body", "hx-replace-url": "true"}
+}
+
+templ PaletteItems(containers []types.Container) {
+	for _, page := range pages {
+		@paletteItem(page.section, page.label, "Page", false, templ.Attributes{"href": page.href})
+	}
+	for _, c := range containers {
+		@paletteItem("containers", ui.Name(c.Names), c.State, false, templ.Attributes{"href": "/containers/" + c.ID})
+	}
+	@paletteItem("add", "New app", "Action", true, templ.Attributes{"href": "/#dialog-app", "hx-boost": "false"})
+	@paletteItem("pull", "Pull image", "Action", true, templ.Attributes{"href": "/images#dialog-pull-image", "hx-boost": "false"})
+	@paletteItem("remove", "Clean up", "Action", true, templ.Attributes{"data-dialog-target": "dialog-prune"})
+	for _, theme := range []string{"light", "dark", "black"} {
+		@paletteItem(theme, theme+" theme", "Action", true, templ.Attributes{"data-theme-set": theme})
+	}
+	for _, c := range containers {
+		switch c.State {
+			case "running":
+				@paletteItem("stop", "Stop "+ui.Name(c.Names), "Action", true, post(c, "stop"))
+				@paletteItem("restart", "Restart "+ui.Name(c.Names), "Action", true, post(c, "restart"))
+			case "paused":
+				@paletteItem("unpause", "Resume "+ui.Name(c.Names), "Action", true, post(c, "unpause"))
+			case "exited", "created":
+				@paletteItem("start", "Start "+ui.Name(c.Names), "Action", true, post(c, "start"))
+		}
+	}
+}

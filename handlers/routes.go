@@ -16,6 +16,7 @@ func SetupRoutes(e *echo.Echo, ah *AuthHandler, ch *ContainerHandler, ih *ImageH
 	protectedGroup.GET("password", ah.passwordHandler)
 	protectedGroup.POST("password", ah.passwordHandler)
 
+	protectedGroup.GET("palette", ch.getPalette)
 	protectedGroup.GET("containers/info", ceh.GetEnvironments)
 
 	protectedGroup.GET("", ch.listContainers)          // Gets HTML page

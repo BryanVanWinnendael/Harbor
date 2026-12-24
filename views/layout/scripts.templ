@@ -46,8 +46,10 @@ templ Scripts() {
 			});
 
 			on("click", function (e) {
-				const button = e.target.closest("button");
+				const button = e.target.closest("button, [role=option]");
 				if (!button) return;
+				if (button.role === "option") document.getElementById("palette").close();
+				if (button.matches("[data-palette]")) openPalette();
 				if (button.matches("[data-sidebar-toggle]")) setSidebar({ collapsed: !sidebar.collapsed });
 				if (button.dataset.themeSet) setTheme(button.dataset.themeSet);
 				if (button.dataset.dialogTarget) document.getElementById(button.dataset.dialogTarget).showModal();
@@ -64,6 +66,65 @@ templ Scripts() {
 				document.querySelectorAll("[data-text], [data-logs] > div").forEach((item) => { item.hidden = !matches(item); });
 			}
 			on("input", filter);
+
+			// Command palette
+			async function openPalette() {
+				const palette = document.getElementById("palette");
+				if (!palette || palette.open) return palette?.close();
+				palette.querySelector("input").value = "";
+				palette.showModal();
+				await htmx.ajax("GET", "/palette", { target: "#palette-list" });
+				filterPalette();
+			}
+			function filterPalette() {
+				const words = document.querySelector("#palette input").value.toLowerCase().split(/\s+/).filter(Boolean);
+				const items = [...document.querySelectorAll("#palette-list li")];
+				items.forEach(function (item) {
+					const text = item.textContent.toLowerCase();
+					item.hidden = words.length ? !words.every((word) => text.includes(word)) : item.hasAttribute("data-more");
+				});
+				const shown = items.filter((item) => !item.hidden);
+				document.getElementById("palette-empty").hidden = !items.length || shown.length > 0;
+				choose(shown[0]);
+			}
+			function choose(item) {
+				const input = document.querySelector("#palette input");
+				document.querySelectorAll("#palette [role=option]").forEach((o) => { o.removeAttribute("aria-selected"); o.removeAttribute("id"); });
+				input.removeAttribute("aria-activedescendant");
+				if (!item) return;
+				const option = item.firstElementChild;
+				option.setAttribute("aria-selected", "true");
+				option.id = "palette-option";
+				input.setAttribute("aria-activedescendant", option.id);
+				item.scrollIntoView({ block: "nearest" });
+			}
+			on("input", (e) => { if (e.target.closest("#palette")) filterPalette(); });
+			on("pointermove", function (e) {
+				const item = e.target.closest?.("#palette-list li");
+				if (item && !item.querySelector("[aria-selected]")) choose(item);
+			});
+			on("keydown", function (e) {
+				if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k" && document.getElementById("palette")) {
+					e.preventDefault();
+					return openPalette();
+				}
+				if (!e.target.closest?.("#palette")) return;
+				const shown = [...document.querySelectorAll("#palette-list li:not([hidden])")];
+				const current = shown.findIndex((item) => item.querySelector("[aria-selected]"));
+				const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+				if (step && shown.length) choose(shown[(current + step + shown.length) % shown.length]);
+				if (e.key === "Enter") shown[current]?.firstElementChild.click();
+				if (step || e.key === "Enter") e.preventDefault();
+			});
+			// A link such as /images#dialog-pull-image opens that dialog
+			function openFromHash() {
+				const dialog = location.hash.startsWith("#dialog-") && document.getElementById(location.hash.slice(1));
+				if (!dialog) return;
+				history.replaceState(history.state, "", location.pathname);
+				dialog.showModal();
+			}
+			on("DOMContentLoaded", openFromHash);
+			window.addEventListener("hashchange", openFromHash);
 
 			// Ticked containers, kept here because every poll replaces the list
 			const selected = new Set();

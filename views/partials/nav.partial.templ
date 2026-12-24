@@ -2,6 +2,17 @@ package partials
 
 import "github.com/BryanVanWinnendael/Harbor/views/ui"
 
+type page struct{ href, label, section string }
+
+var pages = []page{
+	{"/", "Containers", "containers"},
+	{"/images", "Images", "images"},
+	{"/storage", "Volumes & networks", "storage"},
+	{"/containers/info", "Environment", "environment"},
+	{"/analytics", "Analytics", "analytics"},
+	{"/alerts", "Alerts", "alerts"},
+}
+
 templ navLink(href, label, section, current string) {
 	<a
 		href={ templ.URL(href) }
@@ -29,12 +40,14 @@ templ Nav(current string) {
 				@ui.Icon("collapse")
 			</button>
 		</div>
-		@navLink("/", "Containers", "containers", current)
-		@navLink("/images", "Images", "images", current)
-		@navLink("/storage", "Volumes & networks", "storage", current)
-		@navLink("/containers/info", "Environment", "environment", current)
-		@navLink("/analytics", "Analytics", "analytics", current)
-		@navLink("/alerts", "Alerts", "alerts", current)
+		<button type="button" data-palette title="Jump to… (Ctrl+K)" aria-label="Open the command palette" class="nav-item max-md:!hidden !border-line mb-2">
+			@ui.Icon("search")
+			<span class="nav-label font-medium">Jump to…</span>
+			<kbd class="nav-label ml-auto font-sans text-[11px] font-medium">Ctrl K</kbd>
+		</button>
+		for _, page := range pages {
+			@navLink(page.href, page.label, page.section, current)
+		}
 		<button type="button" data-dialog-target="dialog-prune" title="Clean up" aria-label="Clean up" class="nav-item md:mt-auto">
 			@ui.Icon("remove")
 			<span class="nav-label hidden md:inline">Clean up</span>

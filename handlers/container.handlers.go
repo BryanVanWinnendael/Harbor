@@ -12,6 +12,7 @@ import (
 
 	"github.com/BryanVanWinnendael/Harbor/dto"
 	"github.com/BryanVanWinnendael/Harbor/views/container_views"
+	"github.com/BryanVanWinnendael/Harbor/views/partials"
 	"github.com/docker/docker/api/types"
 
 	"github.com/labstack/echo/v4"
@@ -60,6 +61,15 @@ func (cs *ContainerHandler) getContainers(c echo.Context) error {
 	}
 
 	return renderView(c, container_views.ContainerRefresh(containers, nil))
+}
+
+func (cs *ContainerHandler) getPalette(c echo.Context) error {
+	containers, err := cs.ContainerServices.GetContainers()
+	if err != nil {
+		c.Logger().Error(err) // the pages still work without Docker
+	}
+
+	return renderView(c, partials.PaletteItems(containers))
 }
 
 // bulkAction runs one action on every container in the "id" form values and returns the fresh list.

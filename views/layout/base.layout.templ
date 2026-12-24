@@ -46,6 +46,7 @@ templ Base(title, section string, fromProtected, isError bool, errMsgs, sucMsgs 
 					</main>
 				</div>
 				@partials.PruneDialog()
+				@partials.Palette()
 			}
 			@partials.FlashMessages(errMsgs, sucMsgs)
 		</body>
