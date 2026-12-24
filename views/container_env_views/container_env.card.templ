@@ -18,22 +18,23 @@ func searchText(container *dto.ContainerEnvironment) string {
 
 templ ContainerEnvCard(container *dto.ContainerEnvironment) {
 	<details data-text={ searchText(container) } class="card group">
-		<summary class="flex items-center gap-3 p-5 cursor-pointer list-none">
-			<span class="font-medium truncate mr-auto">{ container.ContainerName }</span>
-			<span class="text-muted">{ fmt.Sprint(len(container.Variables)) }</span>
-			<span class="text-muted group-open:rotate-180">
+		<summary class="flex items-center gap-3 px-3.5 py-3 rounded-[14px] cursor-pointer list-none transition-colors hover:bg-hover">
+			@ui.Tile("environment", "bg-ink/10 text-muted")
+			<span class="text-sm font-semibold truncate mr-auto">{ container.ContainerName }</span>
+			<span class="chip">{ fmt.Sprint(len(container.Variables)) }</span>
+			<span class="text-muted transition-transform duration-200 group-open:rotate-180">
 				@ui.Icon("chevron-down")
 			</span>
 		</summary>
-		<dl class="px-5 pb-3 font-mono text-xs">
+		<dl class="px-4 pb-3 font-mono text-xs">
 			for _, variable := range container.Variables {
-				<div class="grid sm:grid-cols-[2fr_3fr] gap-x-4 gap-y-1 py-2.5 border-t border-line/60 break-all">
+				<div class="grid sm:grid-cols-[2fr_3fr] gap-x-4 gap-y-1 py-2.5 border-t border-line break-all">
 					<dt class="text-muted">{ variable.Key }</dt>
 					if variable.IsSecret {
 						<dd x-data="{ revealed: false }" class="flex justify-between gap-3">
 							<span x-show="!revealed">••••••••••••</span>
 							<span x-show="revealed" x-cloak>{ variable.Value }</span>
-							<button type="button" @click="revealed = !revealed" x-text="revealed ? 'Hide' : 'Reveal'" class="font-sans text-accent"></button>
+							<button type="button" @click="revealed = !revealed" x-text="revealed ? 'Hide' : 'Reveal'" class="font-sans font-semibold text-accent"></button>
 						</dd>
 					} else {
 						<dd>{ variable.Value }</dd>

@@ -26,31 +26,51 @@ func Ago(unix int64) string {
 	return units.HumanDuration(time.Since(time.Unix(unix, 0))) + " ago"
 }
 
-templ PageHeader(title string) {
-	<header class="flex flex-wrap items-center justify-between gap-3">
-		<h1>{ title }</h1>
+// Tile is the square icon in front of a page title or list row.
+templ Tile(icon, class string) {
+	<span class={ "grid place-items-center shrink-0 w-9 h-9 rounded-[10px]", class }>
+		@Icon(icon)
+	</span>
+}
+
+templ PageHeader(icon, title, subtitle string) {
+	<header class="md:sticky md:top-0 md:z-10 shrink-0 flex flex-wrap items-center gap-2 min-h-[61px] px-4 md:px-6 py-3 border-b border-line bg-panel">
+		@Tile(icon, "bg-accent/15 text-accent")
+		<div class="min-w-0 ml-1 mr-auto">
+			<h1 class="break-all">{ title }</h1>
+			<p class="text-xs text-muted break-all">{ subtitle }</p>
+		</div>
 		{ children... }
 	</header>
 }
 
 templ Search(label string) {
-	<input type="search" autocomplete="off" aria-label={ label } placeholder={ label } class="input"/>
+	<label class="relative w-full sm:w-64 text-muted">
+		<span class="absolute inset-y-0 left-3 grid place-items-center pointer-events-none">
+			@Icon("search")
+		</span>
+		<input type="search" autocomplete="off" aria-label={ label } placeholder={ label } class="input !pl-9"/>
+	</label>
+}
+
+templ Empty(message string) {
+	<p class="card p-12 text-center text-muted">{ message }</p>
 }
 
 // Dialog is opened by any button with data-dialog-target set to its id.
 templ Dialog(id, title, description, class string) {
 	<dialog id={ id } closedby="any" aria-labelledby={ id + "-title" } class={ class }>
 		<div class="flex items-start justify-between gap-4">
-			<h2 id={ id + "-title" } class="text-xl">{ title }</h2>
-			<button type="button" data-dialog-close aria-label="Close" class="p-1 text-muted hover:text-ink">
+			<p id={ id + "-title" } role="heading" aria-level="2" class="text-[17px] font-bold tracking-tight">{ title }</p>
+			<button type="button" data-dialog-close aria-label="Close" class="grid place-items-center w-[30px] h-[30px] -mt-1 -mr-1 rounded-[7px] text-muted transition-colors hover:bg-hover hover:text-ink">
 				@Icon("close")
 			</button>
 		</div>
-		<p class="mt-1 mb-5 text-muted whitespace-normal">{ description }</p>
+		<p class="mb-5 text-muted whitespace-normal">{ description }</p>
 		{ children... }
 	</dialog>
 }
 
 templ Loading() {
-	<p data-loading class="text-muted">Loading…</p>
+	<p data-loading class="text-muted animate-pulse">Loading…</p>
 }

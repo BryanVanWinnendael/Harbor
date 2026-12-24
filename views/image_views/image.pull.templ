@@ -9,7 +9,6 @@ templ ImagePull() {
 	</button>
 	@ui.Dialog("dialog-pull-image", "Pull image", "Download an image from Docker Hub or another registry.", "") {
 		<form
-			hx-swap="transition:true"
 			hx-headers="js:{'X-TimeZone': Intl.DateTimeFormat().resolvedOptions().timeZone}"
 			action="/images/pull"
 			method="post"

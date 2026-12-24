@@ -6,21 +6,22 @@ import (
 )
 
 templ ContainerHome(containers []types.Container) {
-	<div class="flex flex-col gap-6 max-w-7xl mx-auto">
-		@ui.PageHeader("Containers") {
-			@ContainerMysql()
-		}
-		<div class="grid gap-4 lg:grid-cols-3">
+	@ui.PageHeader("containers", "Containers", "Everything on this Docker host") {
+		@ui.Search("Search containers")
+		@ContainerMysql()
+	}
+	<div class="page">
+		<div class="grid gap-3 lg:grid-cols-3">
 			@ContainerSummary(containers, false)
 			for _, metric := range []string{"cpu", "memory"} {
-				<section hx-get={ "/analytics/" + metric } hx-trigger="load, every 15s" class="card p-6 h-64 overflow-y-auto">
+				<section hx-get={ "/analytics/" + metric } hx-trigger="load, every 15s" class="card p-5 h-56 overflow-y-auto">
 					@ui.Loading()
 				</section>
 			}
 		</div>
-		@ui.Search("Search by name, state, image or project")
-		<div hx-get="/containers" hx-trigger="every 5s" class="card overflow-x-auto">
-			@ContainerTable(containers)
+		<h2>All containers</h2>
+		<div hx-get="/containers" hx-trigger="every 5s">
+			@ContainerList(containers)
 		</div>
 	</div>
 }

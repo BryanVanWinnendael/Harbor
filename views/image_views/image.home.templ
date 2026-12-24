@@ -6,13 +6,11 @@ import (
 )
 
 templ ImageHome(images []image.Summary) {
-	<div class="flex flex-col gap-6 max-w-7xl mx-auto">
-		@ui.PageHeader("Images") {
-			@ImagePull()
-		}
-		@ui.Search("Search by name, tag or ID")
-		<div class="card overflow-x-auto">
-			@ImageTable(images)
-		</div>
+	@ui.PageHeader("images", "Images", "Ready to run on this host") {
+		@ui.Search("Search images")
+		@ImagePull()
+	}
+	<div class="page">
+		@ImageTable(images)
 	</div>
 }

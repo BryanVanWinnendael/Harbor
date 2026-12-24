@@ -9,47 +9,34 @@ import (
 
 templ ImageTable(images []image.Summary) {
 	if len(images) == 0 {
-		<p class="p-12 text-center text-muted">No images on this host yet. Pull one to get started.</p>
+		@ui.Empty("No images on this host yet. Pull one to get started.")
 	} else {
-		<table class="w-full text-left">
-			<thead>
-				<tr>
-					<th>Image</th>
-					<th>Size</th>
-					<th>Created</th>
-					<th>Used by</th>
-					<th><span class="sr-only">Actions</span></th>
-				</tr>
-			</thead>
-			<tbody>
-				for _, image := range images {
-					<tr data-text={ strings.Join(image.RepoTags, " ") + " " + image.ID }>
-						<td>
-							for _, tag := range image.RepoTags {
-								<p class="font-medium whitespace-nowrap">
-									if tag == "<none>" {
-										<span class="text-muted">Untagged</span>
-									} else {
-										{ tag }
-									}
-								</p>
-							}
-							<p class="font-mono text-xs text-muted">{ ui.ShortID(image.ID) }</p>
-						</td>
-						<td class="whitespace-nowrap tabular-nums">{ ui.Size(float64(image.Size) / 1000 / 1000) }</td>
-						<td class="text-muted whitespace-nowrap">{ ui.Ago(image.Created) }</td>
-						<td>
-							<div hx-get={ "/images/" + image.ID + "/containers" } hx-trigger="load, every 5s"></div>
-						</td>
-						<td>
-							<div class="flex justify-end gap-1">
-								@ImageCreateContainer(image.ID, image.RepoTags[0])
-								@ImageRemove(image.ID, image.RepoTags[0])
-							</div>
-						</td>
-					</tr>
-				}
-			</tbody>
-		</table>
+		<ul class="flex flex-col gap-2">
+			for _, image := range images {
+				<li data-text={ strings.Join(image.RepoTags, " ") + " " + image.ID } class="row">
+					@ui.Tile("images", "bg-ink/10 text-muted")
+					<div class="flex-1 min-w-[12rem]">
+						for _, tag := range image.RepoTags {
+							<p class={ "truncate text-sm font-semibold", templ.KV("text-muted", tag == "<none>") }>
+								if tag == "<none>" {
+									Untagged
+								} else {
+									{ tag }
+								}
+							</p>
+						}
+						<p class="mt-0.5 text-xs text-muted">
+							<span class="font-mono text-[11px]">{ ui.ShortID(image.ID) }</span>
+							· { ui.Size(float64(image.Size) / 1000 / 1000) } · { ui.Ago(image.Created) }
+						</p>
+					</div>
+					<div hx-get={ "/images/" + image.ID + "/containers" } hx-trigger="load, every 5s"></div>
+					<div class="flex gap-2">
+						@ImageCreateContainer(image.ID, image.RepoTags[0])
+						@ImageRemove(image.ID, image.RepoTags[0])
+					</div>
+				</li>
+			}
+		</ul>
 	}
 }

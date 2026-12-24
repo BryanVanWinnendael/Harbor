@@ -8,11 +8,11 @@ import (
 
 templ graph(label, value, detail string) {
 	<section class="card overflow-hidden flex flex-col">
-		<div class="flex items-baseline justify-between gap-3 p-6 pb-0">
+		<div class="flex items-baseline justify-between gap-3 p-5 pb-0">
 			<h2>{ label }</h2>
-			<span class="text-muted">{ detail }</span>
+			<span class="text-xs text-muted">{ detail }</span>
 		</div>
-		<p class="px-6 py-1 text-4xl font-semibold tracking-tight">{ value }</p>
+		<p class="px-5 py-1 text-3xl font-bold tracking-tight tabular-nums">{ value }</p>
 		<svg data-graph={ label } data-value={ strings.TrimSuffix(value, "%") } viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" class="mt-auto w-full h-20 text-accent">
 			<polygon fill="currentColor" fill-opacity="0.15"></polygon>
 			<polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>
@@ -23,14 +23,14 @@ templ graph(label, value, detail string) {
 templ stat(label, value string) {
 	<div class="flex justify-between gap-3">
 		<dt class="text-muted">{ label }</dt>
-		<dd class="font-medium tabular-nums">{ value }</dd>
+		<dd class="font-semibold tabular-nums">{ value }</dd>
 	</div>
 }
 
 templ ContainerStats(stats dto.ContainerStats) {
 	@graph("CPU", stats.CPUPercentage, "")
 	@graph("Memory", stats.MemoryUsagePercentage, stats.MemoryUsageMB+" of "+stats.MemoryLimitMB+" MB")
-	<dl class="card p-6 flex flex-col justify-between gap-2">
+	<dl class="card p-5 flex flex-col justify-between gap-2">
 		@stat("Network received", stats.NetworkRxMB)
 		@stat("Network sent", stats.NetworkTxMB)
 		@stat("Disk read", stats.BlockReadMB)

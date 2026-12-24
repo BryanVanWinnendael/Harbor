@@ -7,7 +7,7 @@ import (
 
 templ ImageContainers(containers []types.Container) {
 	if len(containers) == 0 {
-		<span class="text-muted">No running containers</span>
+		<span class="text-xs text-muted">Not running</span>
 	} else {
 		<div class="flex flex-wrap gap-1.5">
 			for _, container := range containers {

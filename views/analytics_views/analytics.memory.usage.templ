@@ -27,6 +27,6 @@ templ AnalyticsMemoryUsage(usage dto.ContainersMemoryUsageDTO, loading bool) {
 	} else if len(usage.Containers) == 0 {
 		<p class="text-muted">No running containers.</p>
 	} else {
-		@barList(memoryBars(usage))
+		@barList("memory", memoryBars(usage))
 	}
 }

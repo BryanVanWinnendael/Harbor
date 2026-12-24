@@ -23,12 +23,13 @@ func (b bar) width(bars []bar) string {
 	return fmt.Sprintf("width: %.2f%%", b.Value/max*100)
 }
 
-templ barList(bars []bar) {
+// id keeps each bar recognisable between polls, so HTMX animates it to its new width.
+templ barList(id string, bars []bar) {
 	<ul class="flex flex-col gap-3">
 		for _, b := range bars {
 			<li title={ b.Name + ": " + b.Label + " " + b.Detail }>
 				<div class="flex items-baseline gap-3">
-					<span class="truncate">{ b.Name }</span>
+					<span class="truncate font-medium">{ b.Name }</span>
 					<span class="ml-auto shrink-0 tabular-nums">
 						if b.Detail != "" {
 							<span class="mr-2 text-xs text-muted">{ b.Detail }</span>
@@ -36,8 +37,8 @@ templ barList(bars []bar) {
 						{ b.Label }
 					</span>
 				</div>
-				<div class="mt-1.5 h-1.5">
-					<div class="h-full min-w-[2px] rounded-full bg-accent" style={ b.width(bars) }></div>
+				<div class="mt-1.5 h-1.5 rounded-full bg-ink/10">
+					<div id={ id + "-" + b.Name } class="bar h-full min-w-[4px] rounded-full bg-accent" style={ b.width(bars) }></div>
 				</div>
 			</li>
 		}

@@ -8,19 +8,19 @@ templ ImageRemove(imageID, imageName string) {
 		data-dialog-target={ "dialog-remove-" + ui.ShortID(imageID) }
 		aria-label={ "Remove " + imageName }
 		title="Remove"
-		class="btn btn-danger !px-3"
+		class="btn btn-danger !px-2.5"
 	>
 		@ui.Icon("remove")
 	</button>
 	@ui.Dialog("dialog-remove-"+ui.ShortID(imageID), "Remove image?", "Removes "+imageName+" from this host. Docker refuses if a container still uses it.", "") {
 		<p class="mb-2 text-muted">Running containers on this image</p>
-		<div hx-get={ "/images/" + imageID + "/containers" } hx-trigger="load"></div>
+		<div hx-get={ "/images/" + imageID + "/containers" } hx-trigger="load" class="mb-5"></div>
 		<button
 			type="button"
 			hx-target="body"
 			hx-delete={ "/images/" + imageID + "/remove" }
 			hx-replace-url="true"
-			class="btn btn-danger w-full"
+			class="btn btn-danger-solid w-full"
 		>
 			Remove image
 		</button>

@@ -9,7 +9,6 @@ templ ContainerMysql() {
 	</button>
 	@ui.Dialog("dialog-mysql", "New MySQL database", "Creates a MySQL container with the credentials you set here.", "") {
 		<form
-			hx-swap="transition:true"
 			hx-headers="js:{'X-TimeZone': Intl.DateTimeFormat().resolvedOptions().timeZone}"
 			action="/mysql/create"
 			method="post"

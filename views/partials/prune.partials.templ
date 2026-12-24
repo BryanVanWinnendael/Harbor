@@ -5,8 +5,8 @@ import "github.com/BryanVanWinnendael/Harbor/views/ui"
 templ pruneRow(target, title, description string) {
 	<li class="flex items-center justify-between gap-4 py-3">
 		<div>
-			<p class="font-medium">{ title }</p>
-			<p class="text-muted">{ description }</p>
+			<p class="font-semibold">{ title }</p>
+			<p class="text-xs text-muted">{ description }</p>
 		</div>
 		<button type="button" hx-target="body" hx-post={ "/prune/" + target } hx-replace-url="true" class="btn btn-danger">Prune</button>
 	</li>
@@ -14,7 +14,7 @@ templ pruneRow(target, title, description string) {
 
 templ PruneDialog() {
 	@ui.Dialog("dialog-prune", "Clean up", "Remove Docker resources that are no longer in use. This cannot be undone.", "") {
-		<ul class="divide-y divide-line/60">
+		<ul class="divide-y divide-line">
 			@pruneRow("containers", "Containers", "Every stopped container")
 			@pruneRow("images", "Images", "Untagged images no container uses")
 			@pruneRow("volumes", "Volumes", "Unused anonymous volumes and their data")

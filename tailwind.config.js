@@ -6,7 +6,7 @@ module.exports = {
       colors: {
         // Set per theme in css/input.css
         ...Object.fromEntries(
-          ["page", "panel", "raised", "line", "muted", "ink", "accent", "on-accent", "danger"].map((c) => [c, `rgb(var(--${c}) / <alpha-value>)`]),
+          ["page", "panel", "raised", "hover", "line", "muted", "ink", "accent", "on-accent", "good", "warn", "danger"].map((c) => [c, `rgb(var(--${c}) / <alpha-value>)`]),
         ),
       },
       fontFamily: { sans: ["Geist", "system-ui", "sans-serif"] },

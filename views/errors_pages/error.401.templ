@@ -6,12 +6,12 @@ import (
 )
 
 templ errorPage(code, title, description, href, action string) {
-	<section class="w-full max-w-sm">
+	<section class="auth">
 		@ui.Logo()
-		<p class="mt-8 font-mono text-muted">{ code }</p>
-		<h1 class="mt-1 text-2xl font-semibold tracking-tight">{ title }</h1>
+		<p class="mt-7 font-mono text-muted">{ code }</p>
+		<h1 class="mt-1 text-2xl">{ title }</h1>
 		<p class="mt-2 text-muted leading-relaxed">{ description }</p>
-		<a hx-swap="transition:true" href={ templ.URL(href) } class="btn btn-primary mt-6">{ action }</a>
+		<a href={ templ.URL(href) } class="btn btn-primary mt-6">{ action }</a>
 	</section>
 }
 

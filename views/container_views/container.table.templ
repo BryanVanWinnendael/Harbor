@@ -25,45 +25,33 @@ func ports(container types.Container) (labels []string) {
 
 // ContainerRefresh is what the containers page polls; the summary swaps out-of-band.
 templ ContainerRefresh(containers []types.Container) {
-	@ContainerTable(containers)
+	@ContainerList(containers)
 	@ContainerSummary(containers, true)
 }
 
-templ ContainerTable(containers []types.Container) {
+templ ContainerList(containers []types.Container) {
 	if len(containers) == 0 {
-		<p class="p-12 text-center text-muted">No containers found. If you expected some, check that Harbor can reach the Docker socket.</p>
+		@ui.Empty("No containers yet. Run one from the Images page to get started.")
 	} else {
-		<table class="w-full text-left">
-			<thead>
-				<tr>
-					<th>Name</th>
-					<th>State</th>
-					<th>Status</th>
-					<th>Ports</th>
-					<th>Image</th>
-				</tr>
-			</thead>
-			<tbody>
-				for _, c := range containers {
-					<tr data-text={ strings.Join([]string{ui.Name(c.Names), c.State, c.Image, c.ID, c.Labels["com.docker.compose.project"]}, " ") } class="relative hover:bg-raised/50">
-						<td class="font-medium whitespace-nowrap">
-							<a href={ templ.URL("/containers/" + c.ID) } class="after:absolute after:inset-0">{ ui.Name(c.Names) }</a>
-						</td>
-						<td>
+		<ul class="flex flex-col gap-2">
+			for _, c := range containers {
+				<li data-text={ strings.Join([]string{ui.Name(c.Names), c.State, c.Image, c.ID, c.Labels["com.docker.compose.project"]}, " ") } class="row">
+					@ui.Tile("containers", stateColor(c.State))
+					<div class="flex-1 min-w-[12rem]">
+						<p class="flex items-center gap-2">
+							<a href={ templ.URL("/containers/" + c.ID) } class="truncate text-sm font-semibold after:absolute after:inset-0 after:rounded-[14px]">{ ui.Name(c.Names) }</a>
 							@ContainerStatus(c.State)
-						</td>
-						<td class={ "whitespace-nowrap", templ.KV("text-danger", strings.Contains(c.Status, "unhealthy")), templ.KV("text-muted", !strings.Contains(c.Status, "unhealthy")) }>{ c.Status }</td>
-						<td>
-							<div class="flex gap-1.5">
-								for _, port := range ports(c) {
-									<span class="chip">{ port }</span>
-								}
-							</div>
-						</td>
-						<td class="text-muted max-w-xs truncate" title={ c.Image }>{ c.Image }</td>
-					</tr>
-				}
-			</tbody>
-		</table>
+						</p>
+						<p class="mt-0.5 truncate text-xs text-muted" title={ c.Image }>{ c.Image }</p>
+					</div>
+					<div class="flex flex-wrap gap-1.5">
+						for _, port := range ports(c) {
+							<span class="chip">{ port }</span>
+						}
+					</div>
+					<p class={ "w-full sm:w-48 sm:text-right text-xs", templ.KV("text-danger", strings.Contains(c.Status, "unhealthy")), templ.KV("text-muted", !strings.Contains(c.Status, "unhealthy")) }>{ c.Status }</p>
+				</li>
+			}
+		</ul>
 	}
 }

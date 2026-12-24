@@ -22,6 +22,6 @@ templ AnalyticsCpuUsage(usage dto.ContainersCpuUsageDTO, loading bool) {
 	} else if len(usage.Containers) == 0 {
 		<p class="text-muted">No running containers.</p>
 	} else {
-		@barList(cpuBars(usage))
+		@barList("cpu", cpuBars(usage))
 	}
 }

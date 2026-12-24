@@ -8,7 +8,7 @@ templ ContainerBash(containerID string) {
 		Terminal
 	</button>
 	@ui.Dialog("dialog-terminal", "Terminal", "Commands run inside the container with /bin/sh.", "!max-w-5xl") {
-		<div id="console-box" class="h-[55vh] overflow-auto rounded-lg bg-page p-4 font-mono whitespace-pre-wrap break-words"></div>
+		<div id="console-box" class="h-[55vh] overflow-auto rounded-[10px] border border-line bg-page p-4 text-xs leading-5 font-mono whitespace-pre-wrap break-words"></div>
 		<form
 			hx-post={ "/containers/" + containerID + "/exec" }
 			hx-target="#console-box"

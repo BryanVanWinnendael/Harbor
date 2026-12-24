@@ -24,16 +24,15 @@ templ action(containerID, name, label, class string) {
 }
 
 templ Container(container types.ContainerJSON, publicURLs [][]string) {
-	<div class="flex flex-col gap-6 max-w-7xl mx-auto md:h-full">
-		<header class="flex flex-wrap items-center gap-x-4 gap-y-2">
-			<h1 class="break-all">{ strings.TrimPrefix(container.Name, "/") }</h1>
-			<div hx-get={ "/containers/" + container.ID + "/status" } hx-trigger="every 5s">
-				@ContainerStatus(container.State.Status)
-			</div>
-			for _, url := range publicURLs {
-				<a class="chip hover:text-ink" target="_blank" href={ templ.URL(url[0]) }>{ url[1] } ↗</a>
-			}
-		</header>
+	@ui.PageHeader("containers", strings.TrimPrefix(container.Name, "/"), container.Config.Image) {
+		<div hx-get={ "/containers/" + container.ID + "/status" } hx-trigger="every 5s" class="flex">
+			@ContainerStatus(container.State.Status)
+		</div>
+		for _, url := range publicURLs {
+			<a class="chip" target="_blank" href={ templ.URL(url[0]) }>{ url[1] } ↗</a>
+		}
+	}
+	<div class="page md:!grow md:!shrink md:basis-0 md:min-h-0">
 		<div class="flex flex-wrap gap-2">
 			switch container.State.Status {
 				case "running":
@@ -49,19 +48,22 @@ templ Container(container types.ContainerJSON, publicURLs [][]string) {
 			@ContainerBash(container.ID)
 			@ContainerRemove(container.ID)
 		</div>
-		<div hx-get={ "/containers/" + container.ID + "/stats" } hx-trigger="load, every 5s" class="grid gap-4 lg:grid-cols-3 shrink-0 lg:min-h-[13rem]">
+		<div hx-get={ "/containers/" + container.ID + "/stats" } hx-trigger="load, every 5s" class="grid gap-3 lg:grid-cols-3 shrink-0 lg:min-h-[12rem]">
 			@ui.Loading()
 		</div>
-		<div
-			id="log-box"
-			aria-label="Logs"
-			class="card p-6 overflow-auto h-[60vh] md:h-auto md:flex-1 md:min-h-[16rem]"
-			hx-get={ "/containers/" + container.ID + "/logs" }
-			hx-trigger="load, every 5s"
-			hx-target="#log-content"
-			hx-swap="outerHTML"
-		>
-			@ContainerLogs("Loading…")
-		</div>
+		<section class="card flex flex-col h-[60vh] md:h-auto md:flex-1 md:min-h-[16rem] overflow-hidden">
+			<h2 class="px-5 py-3 border-b border-line">Logs</h2>
+			<div
+				id="log-box"
+				aria-label="Logs"
+				class="flex-1 overflow-auto bg-page px-5 py-4"
+				hx-get={ "/containers/" + container.ID + "/logs" }
+				hx-trigger="load, every 5s"
+				hx-target="#log-content"
+				hx-swap="outerHTML"
+			>
+				@ContainerLogs("Loading…")
+			</div>
+		</section>
 	</div>
 }

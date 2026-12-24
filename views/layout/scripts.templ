@@ -74,6 +74,17 @@ templ Scripts() {
 				svg.children[1].setAttribute("points", line.join(" "));
 			}
 
+			// Only page changes get the browser's page transition, polled updates swap quietly
+			on("htmx:beforeTransition", function (e) {
+				if (e.detail.target !== document.body) e.preventDefault();
+			});
+
+			// Marks the first content after a loading message, so only that one animates in
+			on("htmx:beforeSwap", function (e) {
+				const target = e.detail.target;
+				if (target !== document.body) target.toggleAttribute("data-fresh", !!target.querySelector("[data-loading]"));
+			});
+
 			// Logs follow new lines unless you scrolled up
 			let logScroll = null;
 			on("htmx:beforeSwap", function (e) {

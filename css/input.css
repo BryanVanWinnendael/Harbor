@@ -2,41 +2,48 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Surfaces step up from the ground: page < panel < raised < hover */
 @layer base {
   html {
     --page: 0 0 0;
-    --panel: 11 11 11;
-    --raised: 23 23 23;
-    --line: 38 38 38;
-    --muted: 163 163 163;
-    --ink: 255 255 255;
+    --panel: 10 10 10;
+    --raised: 17 17 17;
+    --hover: 27 27 27;
+    --line: 35 35 35;
+    --muted: 138 143 159;
+    --ink: 244 244 246;
     --accent: 77 163 255;
-    --on-accent: 0 0 0;
-    --danger: 248 113 113;
+    --on-accent: 10 20 32;
+    --good: 89 211 155;
+    --warn: 242 179 93;
+    --danger: 255 107 112;
+    --ease: cubic-bezier(0.23, 1, 0.32, 1);
     color-scheme: dark;
-    scrollbar-color: rgb(var(--line)) transparent;
+    scrollbar-color: rgb(var(--ink) / 0.18) transparent;
+    interpolate-size: allow-keywords;
   }
 
   [data-theme="dark"] {
-    --page: 23 23 23;
-    --panel: 32 32 32;
-    --raised: 44 44 44;
-    --line: 64 64 64;
-    --muted: 173 173 173;
-    --accent: 122 184 255;
-    --on-accent: 10 20 32;
+    --page: 11 11 11;
+    --panel: 22 22 22;
+    --raised: 29 29 29;
+    --hover: 38 38 38;
+    --line: 45 45 45;
   }
 
   [data-theme="light"] {
-    --page: 245 245 245;
+    --page: 233 235 239;
     --panel: 255 255 255;
-    --raised: 235 235 235;
-    --line: 212 212 212;
-    --muted: 92 92 92;
-    --ink: 23 23 23;
+    --raised: 242 243 246;
+    --hover: 228 231 236;
+    --line: 218 220 225;
+    --muted: 93 100 114;
+    --ink: 26 28 34;
     --accent: 10 79 176;
     --on-accent: 255 255 255;
-    --danger: 185 28 28;
+    --good: 23 104 75;
+    --warn: 131 87 27;
+    --danger: 190 50 56;
     color-scheme: light;
   }
 
@@ -45,45 +52,59 @@
   }
 
   h1 {
-    @apply text-3xl font-semibold tracking-tight;
+    @apply text-[17px] leading-tight font-bold tracking-tight;
   }
 
   h2 {
-    @apply font-semibold;
+    @apply text-[11px] font-bold uppercase tracking-[0.1em] text-muted;
   }
 
   :focus-visible {
     @apply outline outline-2 outline-offset-2 outline-accent;
   }
 
-  th {
-    @apply px-5 py-3 text-xs font-medium text-muted whitespace-nowrap;
-  }
-
-  td {
-    @apply px-5 py-3.5 border-t border-line/60;
-  }
-
   dialog {
-    @apply m-auto p-6 w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-panel text-ink backdrop:bg-black/70;
+    @apply m-auto p-5 w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-panel text-ink;
   }
 }
 
 @layer components {
   .card {
-    @apply min-w-0 rounded-2xl border border-line/60 bg-panel;
+    @apply min-w-0 rounded-[14px] border border-line bg-raised;
+  }
+
+  .row {
+    @apply card relative flex flex-wrap items-center gap-x-4 gap-y-3 px-3.5 py-3 transition-colors;
+  }
+
+  .row:hover {
+    @apply bg-hover;
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-raised font-medium whitespace-nowrap transition-colors hover:bg-line;
+    @apply inline-flex items-center justify-center gap-[7px] h-[34px] px-3 rounded-lg border border-line text-[13px] font-semibold whitespace-nowrap hover:bg-hover;
+    transition: background-color 150ms, border-color 150ms, opacity 150ms, transform 150ms var(--ease);
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn svg {
+    @apply w-3.5 h-3.5;
   }
 
   .btn-primary {
-    @apply bg-accent text-on-accent hover:bg-accent/85;
+    @apply border-transparent bg-accent text-on-accent hover:bg-accent/85;
   }
 
   .btn-danger {
-    @apply text-danger hover:bg-danger/15;
+    @apply border-danger/40 text-danger hover:bg-danger/10;
+  }
+
+  /* The confirmed, final removal */
+  .btn-danger-solid {
+    @apply border-transparent bg-danger text-on-accent hover:bg-danger/85;
   }
 
   .btn.htmx-request,
@@ -92,35 +113,142 @@
   }
 
   .input {
-    @apply w-full h-10 rounded-lg border-line bg-page text-sm placeholder:text-muted focus:border-accent focus:ring-0 disabled:text-muted;
+    @apply w-full h-[34px] px-3 rounded-lg border-line bg-raised text-[13px] text-ink transition-colors placeholder:text-muted focus:border-accent focus:ring-0 disabled:text-muted;
   }
 
   .field {
-    @apply flex flex-col gap-1.5 text-muted;
+    @apply flex flex-col gap-1.5 text-xs font-medium text-muted;
   }
 
   .chip {
-    @apply inline-flex items-center gap-1 rounded-md bg-raised px-2 py-0.5 font-mono text-xs text-ink whitespace-nowrap;
+    @apply inline-flex items-center gap-1 h-6 px-2 rounded-[7px] border border-line bg-panel font-mono text-[11px] text-muted whitespace-nowrap transition-colors;
+  }
+
+  a.chip:hover {
+    @apply bg-hover text-ink;
+  }
+
+  .pill {
+    @apply inline-flex items-center gap-1.5 h-5 px-[7px] rounded-md text-[11px] font-semibold capitalize whitespace-nowrap;
   }
 
   .nav-item {
-    @apply flex items-center gap-3 h-10 px-2.5 md:px-3 rounded-lg font-medium text-muted transition-colors hover:bg-raised hover:text-ink;
+    @apply flex items-center gap-2.5 h-9 md:h-[34px] px-2.5 rounded-[9px] border border-transparent text-[13px] font-semibold text-muted whitespace-nowrap overflow-hidden transition-colors hover:bg-raised/60 hover:text-ink;
   }
 
   .nav-item[aria-current] {
-    @apply bg-accent/15 text-accent;
+    @apply border-line bg-raised text-ink;
+  }
+
+  .page {
+    @apply grow shrink-0 flex flex-col gap-5 p-4 md:p-6;
+  }
+
+  .auth {
+    @apply w-full max-w-sm rounded-2xl border border-line bg-panel p-7;
+    animation: rise 400ms var(--ease);
+  }
+
+  .toast-error {
+    animation: rise 300ms var(--ease);
   }
 
   .toast-success {
-    animation: toast-out 200ms 6s forwards;
+    animation: rise 300ms var(--ease), toast-out 200ms 6s forwards;
   }
+
+  .bar {
+    transition: width 600ms var(--ease);
+  }
+}
+
+/* Motion: parts of a new page arrive one after the other, polled updates stay still */
+.page > * {
+  animation: rise 380ms var(--ease) backwards;
+}
+
+.page > :nth-child(2) { animation-delay: 50ms; }
+.page > :nth-child(n + 3) { animation-delay: 100ms; }
+
+[data-fresh] > * {
+  animation: fade 300ms ease;
+}
+
+[data-fresh] .bar {
+  transform-origin: left;
+  animation: grow 700ms var(--ease);
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+@keyframes grow {
+  from { transform: scaleX(0); }
 }
 
 @keyframes toast-out {
   to { opacity: 0; visibility: hidden; }
 }
 
-/* Theme change: the new theme opens up from the top left corner */
+dialog,
+dialog::backdrop {
+  opacity: 0;
+  transition: opacity 200ms ease, transform 250ms var(--ease), overlay 250ms allow-discrete, display 250ms allow-discrete;
+}
+
+dialog {
+  transform: translateY(8px) scale(0.97);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+dialog[open],
+dialog[open]::backdrop {
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  dialog[open],
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+
+  dialog[open] {
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+details::details-content {
+  height: 0;
+  overflow: clip;
+  transition: height 260ms var(--ease), content-visibility 260ms allow-discrete;
+}
+
+details[open]::details-content {
+  height: auto;
+}
+
+/* Changing page: the highlight slides to the new menu entry */
+:root:not([data-theming]) .nav-item[aria-current] {
+  view-transition-name: nav-active;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease);
+}
+
+/* Changing theme: the new theme opens up from the top left corner */
 [data-theming] * {
   transition: none !important;
 }
@@ -131,24 +259,21 @@
   mix-blend-mode: normal;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  [data-theming]::view-transition-new(root) {
-    animation: reveal 700ms ease-in-out;
-  }
+[data-theming]::view-transition-new(root) {
+  animation: reveal 700ms ease-in-out;
+}
 
-  /* The active button slides to its new spot, with a slight overshoot */
-  [data-theming] .theme-picker [aria-pressed="true"] {
-    view-transition-name: theme-button;
-  }
+[data-theming] .theme-picker [aria-pressed="true"] {
+  view-transition-name: theme-button;
+}
 
-  [data-theming]::view-transition-group(theme-button) {
-    animation-duration: 600ms;
-    animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1.15);
-  }
+[data-theming]::view-transition-group(theme-button) {
+  animation-duration: 600ms;
+  animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1.15);
+}
 
-  [data-theming] .theme-picker [aria-pressed="true"] svg {
-    animation: icon-in 600ms ease-out;
-  }
+[data-theming] .theme-picker [aria-pressed="true"] svg {
+  animation: icon-in 600ms ease-out;
 }
 
 @keyframes icon-in {
@@ -160,6 +285,20 @@
   to { clip-path: circle(150% at 0 0); }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop,
+  ::details-content,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
 [x-cloak],
 [hidden] {
   display: none !important;
@@ -169,10 +308,33 @@
 @media (min-width: 768px) {
   #sidenav {
     width: var(--sidebar-w, 240px);
+    transition: width 280ms var(--ease);
+  }
+
+  #sidenav:has([data-sidebar-resize]:active) {
+    transition: none;
+  }
+
+  .nav-label {
+    transition: opacity 200ms ease;
+  }
+
+  [data-sidebar-toggle] svg {
+    transition: transform 280ms var(--ease);
+  }
+
+  .theme-picker {
+    container-type: inline-size;
+  }
+
+  @container (max-width: 210px) {
+    .theme-picker span {
+      display: none;
+    }
   }
 
   [data-collapsed] #sidenav {
-    width: 4rem;
+    width: 58px;
   }
 
   [data-collapsed] .theme-picker {
@@ -184,7 +346,7 @@
   }
 
   [data-collapsed] .nav-label {
-    display: none;
+    opacity: 0;
   }
 
   [data-collapsed] [data-sidebar-toggle] svg {

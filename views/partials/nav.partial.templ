@@ -18,10 +18,13 @@ templ navLink(href, label, section, current string) {
 }
 
 templ Nav(current string) {
-	<nav id="sidenav" aria-label="Main" class="relative shrink-0 flex md:flex-col gap-1 p-3 border-b md:border-b-0 md:border-r border-line/60">
-		<div class="flex items-center gap-3 h-10 px-2.5 mr-auto md:mr-0 md:mb-4">
+	<nav id="sidenav" aria-label="Main" class="relative shrink-0 flex items-center md:items-stretch md:flex-col gap-0.5 p-2.5">
+		<div class="flex items-center gap-2.5 px-[3px] py-1 mr-auto md:mr-0 md:mb-3 overflow-hidden whitespace-nowrap">
 			@ui.Logo()
-			<span class="nav-label hidden sm:inline text-lg font-semibold">Harbor</span>
+			<span class="nav-label hidden sm:block text-sm leading-tight font-bold">
+				Harbor
+				<span class="block text-[11px] font-medium text-muted">Docker manager</span>
+			</span>
 		</div>
 		@navLink("/", "Containers", "containers", current)
 		@navLink("/images", "Images", "images", current)
@@ -31,10 +34,11 @@ templ Nav(current string) {
 			@ui.Icon("remove")
 			<span class="nav-label hidden md:inline">Clean up</span>
 		</button>
-		<div role="group" aria-label="Theme" class="theme-picker flex shrink-0 self-center md:self-stretch rounded-lg bg-raised p-1">
+		<div role="group" aria-label="Theme" class="theme-picker flex shrink-0 self-center md:self-stretch my-1 rounded-[9px] border border-line bg-raised p-[3px]">
 			for _, theme := range []string{"light", "dark", "black"} {
-				<button type="button" data-theme-set={ theme } title={ theme + " theme" } aria-label={ theme + " theme" } class="flex-1 grid place-items-center h-8 min-w-7 rounded-md text-muted hover:text-ink aria-pressed:bg-accent aria-pressed:text-on-accent">
+				<button type="button" data-theme-set={ theme } title={ theme + " theme" } aria-label={ theme + " theme" } class="flex-1 flex items-center justify-center gap-1.5 h-7 min-w-7 rounded-md text-[11px] font-semibold capitalize text-muted transition-colors hover:text-ink aria-pressed:bg-ink/10 aria-pressed:text-ink">
 					@ui.Icon(theme)
+					<span class="hidden md:inline">{ theme }</span>
 				</button>
 			}
 		</div>
@@ -42,6 +46,6 @@ templ Nav(current string) {
 			@ui.Icon("collapse")
 			<span class="nav-label">Collapse</span>
 		</button>
-		<div data-sidebar-resize class="hidden md:block absolute inset-y-0 right-0 w-1 cursor-col-resize select-none touch-none hover:bg-accent"></div>
+		<div data-sidebar-resize class="hidden md:block absolute inset-y-0 right-0 w-1 rounded-full transition-colors cursor-col-resize select-none touch-none hover:bg-accent"></div>
 	</nav>
 }

@@ -8,10 +8,10 @@ import (
 )
 
 templ networkRow(label, received, sent string) {
-	<tr class="">
-		<th scope="row" class="px-0 py-2 font-normal text-muted">{ label }</th>
-		<td class="border-0 px-0 py-2 text-right tabular-nums">{ received }</td>
-		<td class="border-0 px-0 py-2 text-right tabular-nums">{ sent }</td>
+	<tr>
+		<th scope="row" class="py-2 font-normal text-muted">{ label }</th>
+		<td class="py-2 text-right font-semibold tabular-nums">{ received }</td>
+		<td class="py-2 text-right font-semibold tabular-nums">{ sent }</td>
 	</tr>
 }
 
@@ -23,12 +23,12 @@ templ AnalyticsNetworkUsage(usage dto.ContainersNetworkUsageDTO, loading bool) {
 		<table class="w-full text-left">
 			<thead class="text-xs text-muted">
 				<tr>
-					<th class="px-0 pb-2 font-medium"><span class="sr-only">Measure</span></th>
-					<th scope="col" class="px-0 pb-2 font-medium text-right">Received</th>
-					<th scope="col" class="px-0 pb-2 font-medium text-right">Sent</th>
+					<th class="pb-2 font-medium"><span class="sr-only">Measure</span></th>
+					<th scope="col" class="pb-2 font-medium text-right">Received</th>
+					<th scope="col" class="pb-2 font-medium text-right">Sent</th>
 				</tr>
 			</thead>
-			<tbody>
+			<tbody class="divide-y divide-line">
 				@networkRow("Data", ui.Size(usage.TotalReceived), ui.Size(usage.TotalSent))
 				@networkRow("Packets", strconv.FormatUint(usage.InPackets, 10), strconv.FormatUint(usage.OutPackets, 10))
 				@networkRow("Errors", strconv.FormatUint(usage.ReceivedErrors, 10), strconv.FormatUint(usage.SentErrors, 10))

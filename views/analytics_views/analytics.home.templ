@@ -6,15 +6,15 @@ import (
 )
 
 templ analyticsCard(endpoint, class string) {
-	<section hx-get={ "/analytics/" + endpoint } hx-trigger="load, every 15s" class={ "card p-6", class }>
+	<section hx-get={ "/analytics/" + endpoint } hx-trigger="load, every 15s" class={ "card p-5", class }>
 		{ children... }
 	</section>
 }
 
 templ AnalyticsHome() {
-	<div class="flex flex-col gap-6 max-w-7xl mx-auto">
-		@ui.PageHeader("Analytics")
-		<div class="grid gap-4 lg:grid-cols-2">
+	@ui.PageHeader("analytics", "Analytics", "What Docker uses on this host")
+	<div class="page">
+		<div class="grid gap-3 lg:grid-cols-2">
 			@analyticsCard("usage", "lg:col-span-2") {
 				@AnalyticsUsage(dto.UsageDTO{}, true)
 			}

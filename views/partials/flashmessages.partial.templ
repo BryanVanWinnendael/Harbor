@@ -3,22 +3,23 @@ package partials
 import "github.com/BryanVanWinnendael/Harbor/views/ui"
 
 // Success messages fade out by themselves, errors stay until dismissed.
-templ toast(msg, class string) {
-	<div role="alert" class={ "flex items-start justify-between gap-3 rounded-xl p-4 shadow-2xl", class }>
-		{ msg }
-		<button type="button" data-toast-close aria-label="Dismiss">
+templ toast(msg, dot, class string) {
+	<div role="alert" class={ "flex items-start gap-3 rounded-xl border bg-raised p-3.5 shadow-2xl", class }>
+		<span class={ "w-1.5 h-1.5 mt-1.5 shrink-0 rounded-full", dot }></span>
+		<span class="mr-auto min-w-0 break-words">{ msg }</span>
+		<button type="button" data-toast-close aria-label="Dismiss" class="text-muted transition-colors hover:text-ink">
 			@ui.Icon("close")
 		</button>
 	</div>
 }
 
 templ FlashMessages(errMsgs, sucMsgs []string) {
-	<div class="fixed bottom-4 right-4 w-80 max-w-[calc(100%-2rem)] flex flex-col gap-2">
+	<div class="fixed z-20 bottom-5 right-5 w-80 max-w-[calc(100%-2rem)] flex flex-col gap-2">
 		for _, msg := range errMsgs {
-			@toast(msg, "bg-red-900 text-white")
+			@toast(msg, "bg-danger", "border-danger/40 toast-error")
 		}
 		for _, msg := range sucMsgs {
-			@toast(msg, "bg-accent text-on-accent toast-success")
+			@toast(msg, "bg-good", "border-line toast-success")
 		}
 	</div>
 }

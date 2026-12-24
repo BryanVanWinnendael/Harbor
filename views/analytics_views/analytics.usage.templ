@@ -39,7 +39,7 @@ templ AnalyticsUsage(usage dto.UsageDTO, loading bool) {
 		@ui.Loading()
 	} else {
 		<p>
-			<span class="text-5xl font-semibold tracking-tight">{ ui.Size(mb(usage.TotalUsage)) }</span>
+			<span class="text-4xl font-bold tracking-tighter">{ ui.Size(mb(usage.TotalUsage)) }</span>
 			<span class="ml-2 text-muted">{ usage.UsagePercent }% of this host's disk</span>
 		</p>
 		<div class="mt-5 flex gap-0.5 h-3" aria-hidden="true">
@@ -47,7 +47,8 @@ templ AnalyticsUsage(usage dto.UsageDTO, loading bool) {
 				if part.MB > 0 {
 					<div
 						title={ part.Name + ": " + ui.Size(part.MB) }
-						class="h-full min-w-[3px] first:rounded-l last:rounded-r"
+						id={ "storage-" + part.Name }
+						class="bar h-full min-w-[3px] first:rounded-l-md last:rounded-r-md"
 						style={ fmt.Sprintf("background-color: %s; width: %.2f%%", part.Color, part.MB/mb(usage.TotalUsage)*100) }
 					></div>
 				}
@@ -60,7 +61,7 @@ templ AnalyticsUsage(usage dto.UsageDTO, loading bool) {
 						<span class="w-2 h-2 rounded-sm shrink-0" style={ "background-color: " + part.Color }></span>
 						{ part.Name }
 					</dt>
-					<dd class="mt-1 text-lg font-semibold tracking-tight">{ ui.Size(part.MB) }</dd>
+					<dd class="mt-1 text-base font-bold tracking-tight">{ ui.Size(part.MB) }</dd>
 					<dd class="text-xs text-muted">{ part.Count }</dd>
 				</div>
 			}

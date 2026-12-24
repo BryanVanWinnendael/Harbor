@@ -6,15 +6,14 @@ import (
 )
 
 templ authCard(title, description string) {
-	<div class="w-full max-w-sm">
-		<div class="flex items-center gap-2.5 mb-8">
+	<div class="auth">
+		<div class="flex items-center gap-2.5 mb-7">
 			@ui.Logo()
-			<span class="text-xl font-semibold tracking-tight">Harbor</span>
+			<span class="text-base font-bold">Harbor</span>
 		</div>
-		<h1 class="text-2xl font-semibold tracking-tight">{ title }</h1>
+		<h1 class="text-2xl">{ title }</h1>
 		<p class="mt-1 mb-6 text-muted">{ description }</p>
 		<form
-			hx-swap="transition:true"
 			hx-headers="js:{'X-TimeZone': Intl.DateTimeFormat().resolvedOptions().timeZone}"
 			class="flex flex-col gap-4"
 			action=""

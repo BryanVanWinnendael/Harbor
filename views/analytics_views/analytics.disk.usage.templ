@@ -10,7 +10,7 @@ templ AnalyticsDiskUsage(usage dto.ContainersDiskUsageDTO, loading bool) {
 	if loading {
 		@ui.Loading()
 	} else {
-		@barList([]bar{
+		@barList("disk", []bar{
 			{Name: "Read", Value: usage.TotalReadMB, Label: ui.Size(usage.TotalReadMB)},
 			{Name: "Written", Value: usage.TotalWriteMB, Label: ui.Size(usage.TotalWriteMB)},
 		})

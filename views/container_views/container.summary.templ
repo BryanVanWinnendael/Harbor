@@ -16,7 +16,7 @@ func running(containers []types.Container) (count int) {
 	return count
 }
 
-// ContainerSummary shows one block per container, solid when it is running.
+// ContainerSummary shows one block per container, green when it is running.
 // oob must be false on full pages, or HTMX strips the tile while swapping the body.
 templ ContainerSummary(containers []types.Container, oob bool) {
 	<section
@@ -24,19 +24,20 @@ templ ContainerSummary(containers []types.Container, oob bool) {
 		if oob {
 			hx-swap-oob="true"
 		}
-		class="rounded-2xl bg-accent text-on-accent p-6 flex flex-col justify-between gap-8"
+		class="card p-5 flex flex-col"
 	>
-		<p class="flex items-baseline gap-3 text-lg">
-			<span class="text-7xl font-semibold tracking-tighter">{ fmt.Sprint(running(containers)) }</span>
-			of { fmt.Sprint(len(containers)) } running
+		<h2>Running</h2>
+		<p class="mt-2 mb-6 text-muted">
+			<span class="mr-1 text-5xl font-bold tracking-tighter text-ink">{ fmt.Sprint(running(containers)) }</span>
+			of { fmt.Sprint(len(containers)) } containers
 		</p>
-		<div class="flex flex-wrap gap-1.5">
+		<div class="mt-auto flex flex-wrap gap-1.5">
 			for _, c := range containers {
 				<a
 					href={ templ.URL("/containers/" + c.ID) }
 					title={ ui.Name(c.Names) + ", " + c.State }
 					aria-label={ ui.Name(c.Names) + ", " + c.State }
-					class={ "w-9 h-7 rounded transition-opacity hover:opacity-60", templ.KV("bg-on-accent", c.State == "running"), templ.KV("bg-on-accent/25", c.State != "running") }
+					class={ "w-8 h-6 rounded-md transition hover:-translate-y-0.5 hover:opacity-70", templ.KV("bg-good", c.State == "running"), templ.KV("bg-ink/10", c.State != "running") }
 				></a>
 			}
 		</div>

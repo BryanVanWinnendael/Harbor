@@ -8,6 +8,6 @@ templ ContainerRemove(containerID string) {
 		Remove
 	</button>
 	@ui.Dialog("dialog-remove-container", "Remove container?", "Anything stored inside it will be deleted. This cannot be undone.", "") {
-		<button type="button" hx-target="body" hx-delete={ "/containers/" + containerID + "/remove" } hx-replace-url="true" class="btn btn-danger w-full">Remove container</button>
+		<button type="button" hx-target="body" hx-delete={ "/containers/" + containerID + "/remove" } hx-replace-url="true" class="btn btn-danger-solid w-full">Remove container</button>
 	}
 }

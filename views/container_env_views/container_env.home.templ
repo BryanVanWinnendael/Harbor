@@ -6,10 +6,11 @@ import (
 )
 
 templ ContainerEnvHome(environments []*dto.ContainerEnvironment) {
-	<div class="flex flex-col gap-6 max-w-7xl mx-auto">
-		@ui.PageHeader("Environment")
-		@ui.Search("Search by container or variable name")
-		<div class="grid xl:grid-cols-2 gap-4 items-start">
+	@ui.PageHeader("environment", "Environment", "Variables set in each container") {
+		@ui.Search("Search containers or variables")
+	}
+	<div class="page">
+		<div class="grid xl:grid-cols-2 gap-2 items-start">
 			for _, environment := range environments {
 				@ContainerEnvCard(environment)
 			}

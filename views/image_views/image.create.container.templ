@@ -9,7 +9,6 @@ templ ImageCreateContainer(imageID, imageName string) {
 	</button>
 	@ui.Dialog("dialog-create-"+ui.ShortID(imageID), "Run a container", "Creates and starts a new container from this image.", "") {
 		<form
-			hx-swap="transition:true"
 			hx-headers="js:{'X-TimeZone': Intl.DateTimeFormat().resolvedOptions().timeZone}"
 			action={ templ.URL("/images/" + imageID + "/container") }
 			method="post"
