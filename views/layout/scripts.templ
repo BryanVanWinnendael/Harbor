@@ -1,0 +1,109 @@
+package layout
+
+// Scripts runs once in <head>; listeners are delegated so they survive HTMX swaps.
+templ Scripts() {
+	<script>
+		(function () {
+			const on = document.addEventListener.bind(document);
+			const root = document.documentElement;
+
+			// Sidebar: collapsible and resizable, remembered per browser
+			let sidebar = {};
+			try { sidebar = JSON.parse(localStorage.getItem("harbor-sidenav")) || {}; } catch (e) {}
+			function setSidebar(changes) {
+				Object.assign(sidebar, changes);
+				root.toggleAttribute("data-collapsed", !!sidebar.collapsed);
+				root.style.setProperty("--sidebar-w", Math.min(420, Math.max(180, sidebar.width || 240)) + "px");
+				try { localStorage.setItem("harbor-sidenav", JSON.stringify(sidebar)); } catch (e) {}
+			}
+			setSidebar({});
+			// Themes: black (default), light, dark
+			let theme = "black", transition;
+			try { theme = localStorage.getItem("harbor-theme") || theme; } catch (e) {}
+			root.dataset.theme = theme;
+			function markTheme() {
+				document.querySelectorAll("[data-theme-set]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.themeSet === theme));
+			}
+			on("htmx:load", markTheme);
+			function setTheme(name) {
+				if (name === theme) return;
+				theme = name;
+				try { localStorage.setItem("harbor-theme", theme); } catch (e) {}
+				const apply = () => { root.dataset.theme = theme; markTheme(); };
+				if (!document.startViewTransition) return apply();
+				root.setAttribute("data-theming", "");
+				const current = transition = document.startViewTransition(apply);
+				// A quick second click skips the first transition, which must not end the second
+				current.ready.catch(() => {});
+				current.finished.finally(() => { if (transition === current) root.removeAttribute("data-theming"); });
+			}
+
+			on("pointerdown", function (e) {
+				if (!e.target.matches("[data-sidebar-resize]")) return;
+				e.target.setPointerCapture(e.pointerId);
+				e.target.onpointermove = function (ev) { setSidebar({ width: ev.clientX, collapsed: false }); };
+				e.target.onlostpointercapture = function () { e.target.onpointermove = null; };
+			});
+
+			on("click", function (e) {
+				const button = e.target.closest("button");
+				if (!button) return;
+				if (button.matches("[data-sidebar-toggle]")) setSidebar({ collapsed: !sidebar.collapsed });
+				if (button.dataset.themeSet) setTheme(button.dataset.themeSet);
+				if (button.dataset.dialogTarget) document.getElementById(button.dataset.dialogTarget).showModal();
+				if (button.matches("[data-dialog-close]")) button.closest("dialog").close();
+				if (button.matches("[data-toast-close]")) button.parentElement.remove();
+			});
+
+			function filter() {
+				const search = document.querySelector("input[type=search]");
+				if (!search) return;
+				document.querySelectorAll("[data-text]").forEach(function (item) {
+					item.hidden = !item.dataset.text.toLowerCase().includes(search.value.trim().toLowerCase());
+				});
+			}
+			on("input", filter);
+
+			// The server sends the current value, the browser keeps the history
+			const series = {};
+			function drawGraph(svg) {
+				const values = series[svg.dataset.graph] = (series[svg.dataset.graph] || []).concat(+svg.dataset.value).slice(-40);
+				const max = Math.max(...values) * 1.2 || 1;
+				const line = values.map((v, i) => (i + 40 - values.length) / 39 * 100 + "," + (40 - v / max * 40));
+				svg.children[0].setAttribute("points", [parseFloat(line[0]) + ",40", ...line, "100,40"].join(" "));
+				svg.children[1].setAttribute("points", line.join(" "));
+			}
+
+			// Logs follow new lines unless you scrolled up
+			let logScroll = null;
+			on("htmx:beforeSwap", function (e) {
+				const box = document.getElementById("log-box");
+				if (!box || e.target.id !== "log-content") return;
+				const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 10;
+				logScroll = atBottom ? null : box.scrollTop;
+			});
+			on("htmx:afterSwap", function (e) {
+				const target = e.detail.target;
+				filter();
+				target.querySelectorAll("[data-graph]").forEach(drawGraph);
+				if (target.id === "console-box") target.scrollTop = target.scrollHeight;
+				const box = document.getElementById("log-box");
+				if (box && target.id === "log-content") box.scrollTop = logScroll ?? box.scrollHeight;
+			});
+
+			["htmx:responseError", "htmx:sendError"].forEach(function (name) {
+				on(name, function (e) {
+					const loading = e.detail.target.querySelector("[data-loading]");
+					if (loading) loading.textContent = "Couldn't load, retrying…";
+					if (e.detail.target.id === "console-box") e.detail.target.append("Command failed. Is the container running?\n");
+				});
+			});
+
+			// Going back should not bring back open dialogs or old messages
+			on("htmx:beforeHistorySave", function () {
+				document.querySelectorAll("dialog[open]").forEach((d) => d.close());
+				document.querySelectorAll("[role=alert]").forEach((t) => t.remove());
+			});
+		})();
+	</script>
+}

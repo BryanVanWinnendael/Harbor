@@ -9,7 +9,7 @@ templ ContainerEnvIndex(
 	errMsgs, sucMsgs []string,
 	cmp templ.Component,
 ) {
-	@layout.Base(title, fromProtected, isError, errMsgs, sucMsgs) {
+	@layout.Base(title, "environment", fromProtected, isError, errMsgs, sucMsgs) {
 		@cmp
 	}
 }

@@ -1,15 +1,18 @@
 package image_views
 
 import (
-"github.com/docker/docker/api/types"
+	"github.com/BryanVanWinnendael/Harbor/views/ui"
+	"github.com/docker/docker/api/types"
 )
 
 templ ImageContainers(containers []types.Container) {
-<div class="inline-flex items-center gap-x-3">
-	for _, container := range containers {
-	<p>
-		{ container.Names[0] }
-	</p>
+	if len(containers) == 0 {
+		<span class="text-muted">No running containers</span>
+	} else {
+		<div class="flex flex-wrap gap-1.5">
+			for _, container := range containers {
+				<a href={ templ.URL("/containers/" + container.ID) } class="chip">{ ui.Name(container.Names) }</a>
+			}
+		</div>
 	}
-</div>
 }

@@ -1,9 +1,193 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&display=swap');
 
-body {
-  font-family: 'Montserrat', sans-serif;
+@layer base {
+  html {
+    --page: 0 0 0;
+    --panel: 11 11 11;
+    --raised: 23 23 23;
+    --line: 38 38 38;
+    --muted: 163 163 163;
+    --ink: 255 255 255;
+    --accent: 77 163 255;
+    --on-accent: 0 0 0;
+    --danger: 248 113 113;
+    color-scheme: dark;
+    scrollbar-color: rgb(var(--line)) transparent;
+  }
+
+  [data-theme="dark"] {
+    --page: 23 23 23;
+    --panel: 32 32 32;
+    --raised: 44 44 44;
+    --line: 64 64 64;
+    --muted: 173 173 173;
+    --accent: 122 184 255;
+    --on-accent: 10 20 32;
+  }
+
+  [data-theme="light"] {
+    --page: 245 245 245;
+    --panel: 255 255 255;
+    --raised: 235 235 235;
+    --line: 212 212 212;
+    --muted: 92 92 92;
+    --ink: 23 23 23;
+    --accent: 10 79 176;
+    --on-accent: 255 255 255;
+    --danger: 185 28 28;
+    color-scheme: light;
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+
+  h1 {
+    @apply text-3xl font-semibold tracking-tight;
+  }
+
+  h2 {
+    @apply font-semibold;
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-accent;
+  }
+
+  th {
+    @apply px-5 py-3 text-xs font-medium text-muted whitespace-nowrap;
+  }
+
+  td {
+    @apply px-5 py-3.5 border-t border-line/60;
+  }
+
+  dialog {
+    @apply m-auto p-6 w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-panel text-ink backdrop:bg-black/70;
+  }
 }
 
+@layer components {
+  .card {
+    @apply min-w-0 rounded-2xl border border-line/60 bg-panel;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-raised font-medium whitespace-nowrap transition-colors hover:bg-line;
+  }
+
+  .btn-primary {
+    @apply bg-accent text-on-accent hover:bg-accent/85;
+  }
+
+  .btn-danger {
+    @apply text-danger hover:bg-danger/15;
+  }
+
+  .btn.htmx-request,
+  form.htmx-request button {
+    @apply opacity-50 pointer-events-none;
+  }
+
+  .input {
+    @apply w-full h-10 rounded-lg border-line bg-page text-sm placeholder:text-muted focus:border-accent focus:ring-0 disabled:text-muted;
+  }
+
+  .field {
+    @apply flex flex-col gap-1.5 text-muted;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-md bg-raised px-2 py-0.5 font-mono text-xs text-ink whitespace-nowrap;
+  }
+
+  .nav-item {
+    @apply flex items-center gap-3 h-10 px-2.5 md:px-3 rounded-lg font-medium text-muted transition-colors hover:bg-raised hover:text-ink;
+  }
+
+  .nav-item[aria-current] {
+    @apply bg-accent/15 text-accent;
+  }
+
+  .toast-success {
+    animation: toast-out 200ms 6s forwards;
+  }
+}
+
+@keyframes toast-out {
+  to { opacity: 0; visibility: hidden; }
+}
+
+/* Theme change: the new theme opens up from the top left corner */
+[data-theming] * {
+  transition: none !important;
+}
+
+[data-theming]::view-transition-old(root),
+[data-theming]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-theming]::view-transition-new(root) {
+    animation: reveal 700ms ease-in-out;
+  }
+
+  /* The active button slides to its new spot, with a slight overshoot */
+  [data-theming] .theme-picker [aria-pressed="true"] {
+    view-transition-name: theme-button;
+  }
+
+  [data-theming]::view-transition-group(theme-button) {
+    animation-duration: 600ms;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1.15);
+  }
+
+  [data-theming] .theme-picker [aria-pressed="true"] svg {
+    animation: icon-in 600ms ease-out;
+  }
+}
+
+@keyframes icon-in {
+  from { transform: rotate(-120deg) scale(0.4); }
+}
+
+@keyframes reveal {
+  from { clip-path: circle(0 at 0 0); }
+  to { clip-path: circle(150% at 0 0); }
+}
+
+[x-cloak],
+[hidden] {
+  display: none !important;
+}
+
+/* Sidebar state lives on <html>, so it survives HTMX swaps without a flash */
+@media (min-width: 768px) {
+  #sidenav {
+    width: var(--sidebar-w, 240px);
+  }
+
+  [data-collapsed] #sidenav {
+    width: 4rem;
+  }
+
+  [data-collapsed] .theme-picker {
+    display: block;
+  }
+
+  [data-collapsed] .theme-picker button {
+    width: 100%;
+  }
+
+  [data-collapsed] .nav-label {
+    display: none;
+  }
+
+  [data-collapsed] [data-sidebar-toggle] svg {
+    transform: rotate(180deg);
+  }
+}

@@ -1,50 +1,39 @@
 package analytics_views
 
 import (
-"github.com/BryanVanWinnendael/Harbor/dto"
-"fmt"
+	"strconv"
+
+	"github.com/BryanVanWinnendael/Harbor/dto"
+	"github.com/BryanVanWinnendael/Harbor/views/ui"
 )
 
+templ networkRow(label, received, sent string) {
+	<tr class="">
+		<th scope="row" class="px-0 py-2 font-normal text-muted">{ label }</th>
+		<td class="border-0 px-0 py-2 text-right tabular-nums">{ received }</td>
+		<td class="border-0 px-0 py-2 text-right tabular-nums">{ sent }</td>
+	</tr>
+}
+
 templ AnalyticsNetworkUsage(usage dto.ContainersNetworkUsageDTO, loading bool) {
-<div class="h-full w-full p-4 flex flex-col">
-	<h3 class="scroll-m-20 text-2xl font-semibold tracking-tight">Network Usage</h3>
+	<h2 class="mb-4">Network</h2>
 	if loading {
-	<p class="text-gray-300">Loading data</p>
+		@ui.Loading()
 	} else {
-	<div class="grid grid-cols-2 gap-4 mt-2 h-full w-full overflow-scroll">
-		<div class="flex flex-col gap-1">
-			<p class="text-gray-400">Sent</p>
-			<p>{ fmt.Sprintf("%.4v", usage.TotalSent) }MB</p>
-		</div>
-		<div class="flex flex-col gap-1">
-			<p class="text-gray-400">Received</p>
-			<p>{ fmt.Sprintf("%.4v", usage.TotalReceived) }MB</p>
-		</div>
-		<div class="flex flex-col gap-1">
-			<p class="text-gray-400">Packets Received</p>
-			<p>{ fmt.Sprintf("%v", usage.InPackets) }</p>
-		</div>
-		<div class="flex flex-col gap-1">
-			<p class="text-gray-400">Packets Sent</p>
-			<p>{ fmt.Sprintf("%v", usage.OutPackets) }</p>
-		</div>
-		<div class="flex flex-col gap-1">
-			<p class="text-gray-400">Received Errors</p>
-			<p>{ fmt.Sprintf("%v", usage.ReceivedErrors) }</p>
-		</div>
-		<div class="flex flex-col gap-1">
-			<p class="text-gray-400">Sent Errors</p>
-			<p>{ fmt.Sprintf("%v", usage.SentErrors) }</p>
-		</div>
-		<div class="flex flex-col gap-1">
-			<p class="text-gray-400">Incomming Packets Dropped</p>
-			<p>{ fmt.Sprintf("%v", usage.InPacketsDropped) }</p>
-		</div>
-		<div class="flex flex-col gap-1">
-			<p class="text-gray-400">Outgoing Packets Dropped</p>
-			<p>{ fmt.Sprintf("%v", usage.OutPacketsDropped) }</p>
-		</div>
-	</div>
+		<table class="w-full text-left">
+			<thead class="text-xs text-muted">
+				<tr>
+					<th class="px-0 pb-2 font-medium"><span class="sr-only">Measure</span></th>
+					<th scope="col" class="px-0 pb-2 font-medium text-right">Received</th>
+					<th scope="col" class="px-0 pb-2 font-medium text-right">Sent</th>
+				</tr>
+			</thead>
+			<tbody>
+				@networkRow("Data", ui.Size(usage.TotalReceived), ui.Size(usage.TotalSent))
+				@networkRow("Packets", strconv.FormatUint(usage.InPackets, 10), strconv.FormatUint(usage.OutPackets, 10))
+				@networkRow("Errors", strconv.FormatUint(usage.ReceivedErrors, 10), strconv.FormatUint(usage.SentErrors, 10))
+				@networkRow("Dropped", strconv.FormatUint(usage.InPacketsDropped, 10), strconv.FormatUint(usage.OutPacketsDropped, 10))
+			</tbody>
+		</table>
 	}
-</div>
 }

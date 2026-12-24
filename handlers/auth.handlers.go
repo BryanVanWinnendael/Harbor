@@ -112,7 +112,7 @@ func (ah *AuthHandler) loginHandler(c echo.Context) error {
 	}
 
 	return renderView(c, auth_views.LoginIndex(
-		"| Login",
+		"Login |",
 		fromProtected,
 		isError,
 		getFlashmessages(c, "error"),
@@ -175,7 +175,7 @@ func (ah *AuthHandler) passwordHandler(c echo.Context) error {
 	}
 
 	return renderView(c, auth_views.LoginIndex(
-		"| Change Password",
+		"Change password |",
 		fromProtected,
 		isError,
 		getFlashmessages(c, "error"),

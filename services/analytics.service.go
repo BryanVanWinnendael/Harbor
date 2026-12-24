@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -50,11 +51,9 @@ func (is *AnalyticsServices) GetTotalUsage() (dto.UsageDTO, error) {
 	var buildCacheTotal int
 	var buildCacheActive int
 
-	totalDiskUsage += usage.LayersSize
-
-	// Add the size of images
+	// Images share layers, so summing their sizes would count those more than once
+	imageUsage = usage.LayersSize
 	for _, image := range usage.Images {
-		imageUsage += image.Size
 		if image.Containers > 0 {
 			imageActive++
 		}
@@ -119,7 +118,7 @@ func (is *AnalyticsServices) GetTotalUsage() (dto.UsageDTO, error) {
 }
 
 func (is *AnalyticsServices) GetContainersCpuUsage() (dto.ContainersCpuUsageDTO, error) {
-	containers, err := is.cli.ContainerList(context.Background(), container.ListOptions{All: true})
+	containers, err := is.cli.ContainerList(context.Background(), container.ListOptions{})
 	if err != nil {
 		return dto.ContainersCpuUsageDTO{}, err
 	}
@@ -158,7 +157,10 @@ func (is *AnalyticsServices) GetContainersCpuUsage() (dto.ContainersCpuUsageDTO,
 			systemDelta := float64(stats.CPUStats.SystemUsage) - float64(stats.PreCPUStats.SystemUsage)
 			numberOfCores := float64(stats.CPUStats.OnlineCPUs)
 
-			cpuPercentage := (cpuDelta / systemDelta) * numberOfCores * 100.0
+			cpuPercentage := 0.0
+			if systemDelta > 0 && cpuDelta > 0 {
+				cpuPercentage = (cpuDelta / systemDelta) * numberOfCores * 100.0
+			}
 
 			results <- usageResult{
 				containerCpuUsage: dto.ContainerCpuUsageDTO{
@@ -176,43 +178,25 @@ func (is *AnalyticsServices) GetContainersCpuUsage() (dto.ContainersCpuUsageDTO,
 		close(results)
 	}()
 
-	// Process results as they come in
-	var mostUsageContainer dto.ContainerCpuUsageDTO
-	var leastUsageContainer dto.ContainerCpuUsageDTO
-	var restUsageContainer []dto.ContainerCpuUsageDTO
-	first := true
+	var usages []dto.ContainerCpuUsageDTO
 
 	for result := range results {
 		if result.err != nil {
 			return dto.ContainersCpuUsageDTO{}, result.err
 		}
 
-		containerCpuUsage := result.containerCpuUsage
-
-		if first {
-			mostUsageContainer = containerCpuUsage
-			leastUsageContainer = containerCpuUsage
-			first = false
-		} else {
-			if mostUsageContainer.CpuUsage < containerCpuUsage.CpuUsage {
-				mostUsageContainer = containerCpuUsage
-			} else if leastUsageContainer.CpuUsage > containerCpuUsage.CpuUsage {
-				leastUsageContainer = containerCpuUsage
-			} else {
-				restUsageContainer = append(restUsageContainer, containerCpuUsage)
-			}
-		}
+		usages = append(usages, result.containerCpuUsage)
 	}
 
-	return dto.ContainersCpuUsageDTO{
-		MostUsageContainer:  mostUsageContainer,
-		LeastUsageContainer: leastUsageContainer,
-		RestUsageContainer:  restUsageContainer,
-	}, nil
+	sort.Slice(usages, func(i, j int) bool {
+		return usages[i].CpuUsage > usages[j].CpuUsage
+	})
+
+	return dto.ContainersCpuUsageDTO{Containers: usages}, nil
 }
 
 func (is *AnalyticsServices) GetContainersMemoryUsage() (dto.ContainersMemoryUsageDTO, error) {
-	containers, err := is.cli.ContainerList(context.Background(), container.ListOptions{All: true})
+	containers, err := is.cli.ContainerList(context.Background(), container.ListOptions{})
 	if err != nil {
 		return dto.ContainersMemoryUsageDTO{}, err
 	}
@@ -247,12 +231,16 @@ func (is *AnalyticsServices) GetContainersMemoryUsage() (dto.ContainersMemoryUsa
 			memoryUsageMB := float64(stats.MemoryStats.Usage) / 1024 / 1024
 			memoryLimitMB := float64(stats.MemoryStats.Limit) / 1024 / 1024
 
-			memoryUsagePercentage := (memoryUsageMB / memoryLimitMB) * 100
+			memoryUsagePercentage := 0.0
+			if memoryLimitMB > 0 {
+				memoryUsagePercentage = (memoryUsageMB / memoryLimitMB) * 100
+			}
 
 			results <- usageResult{
 				containerMemoryUsage: dto.ContainerMemoryUsageDTO{
 					ContainerName: container.Names[0],
 					MemoryUsage:   memoryUsagePercentage,
+					MemoryUsageMB: memoryUsageMB,
 				},
 				err: nil,
 			}
@@ -264,38 +252,21 @@ func (is *AnalyticsServices) GetContainersMemoryUsage() (dto.ContainersMemoryUsa
 		close(results)
 	}()
 
-	var mostUsageContainer dto.ContainerMemoryUsageDTO
-	var leastUsageContainer dto.ContainerMemoryUsageDTO
-	var restUsageContainer []dto.ContainerMemoryUsageDTO
-	first := true
+	var usages []dto.ContainerMemoryUsageDTO
 
 	for result := range results {
 		if result.err != nil {
 			return dto.ContainersMemoryUsageDTO{}, result.err
 		}
 
-		containerMemoryUsage := result.containerMemoryUsage
-
-		if first {
-			mostUsageContainer = containerMemoryUsage
-			leastUsageContainer = containerMemoryUsage
-			first = false
-		} else {
-			if mostUsageContainer.MemoryUsage < containerMemoryUsage.MemoryUsage {
-				mostUsageContainer = containerMemoryUsage
-			} else if leastUsageContainer.MemoryUsage > containerMemoryUsage.MemoryUsage {
-				leastUsageContainer = containerMemoryUsage
-			} else {
-				restUsageContainer = append(restUsageContainer, containerMemoryUsage)
-			}
-		}
+		usages = append(usages, result.containerMemoryUsage)
 	}
 
-	return dto.ContainersMemoryUsageDTO{
-		MostUsageContainer:  mostUsageContainer,
-		LeastUsageContainer: leastUsageContainer,
-		RestUsageContainer:  restUsageContainer,
-	}, nil
+	sort.Slice(usages, func(i, j int) bool {
+		return usages[i].MemoryUsage > usages[j].MemoryUsage
+	})
+
+	return dto.ContainersMemoryUsageDTO{Containers: usages}, nil
 }
 
 func (is *AnalyticsServices) GetContainersNetworkUsage() (dto.ContainersNetworkUsageDTO, error) {

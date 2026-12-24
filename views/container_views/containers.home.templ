@@ -1,16 +1,26 @@
 package container_views
 
-import "github.com/docker/docker/api/types"
+import (
+	"github.com/BryanVanWinnendael/Harbor/views/ui"
+	"github.com/docker/docker/api/types"
+)
 
 templ ContainerHome(containers []types.Container) {
-	<section class="w-full flex flex-col gap-2 h-full overflow-hidden">
-		<div class="flex w-full p-2 flex gap-4 overflow-x-scroll">
+	<div class="flex flex-col gap-6 max-w-7xl mx-auto">
+		@ui.PageHeader("Containers") {
 			@ContainerMysql()
+		}
+		<div class="grid gap-4 lg:grid-cols-3">
+			@ContainerSummary(containers, false)
+			for _, metric := range []string{"cpu", "memory"} {
+				<section hx-get={ "/analytics/" + metric } hx-trigger="load, every 15s" class="card p-6 h-64 overflow-y-auto">
+					@ui.Loading()
+				</section>
+			}
 		</div>
-		<div class="overflow-scroll border border-neutral-800/50 rounded-lg h-full bg-[#0b0b0b]">
-			<div hx-get="/containers" hx-trigger="load, every 5s" hx-swap="innerHTML" class="flex h-full w-full">
-				@ContainerTable(containers)
-			</div>
+		@ui.Search("Search by name, state, image or project")
+		<div hx-get="/containers" hx-trigger="every 5s" class="card overflow-x-auto">
+			@ContainerTable(containers)
 		</div>
-	</section>
+	</div>
 }

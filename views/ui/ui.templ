@@ -1,0 +1,56 @@
+package ui
+
+import (
+	"strings"
+	"time"
+
+	"github.com/docker/go-units"
+)
+
+// Name strips the leading slash Docker puts in front of container names.
+func Name(names []string) string {
+	return strings.TrimPrefix(strings.Join(names, ", "), "/")
+}
+
+// ShortID returns the familiar 12 character form of a container or image ID.
+func ShortID(id string) string {
+	id = strings.TrimPrefix(id, "sha256:")
+	return id[:min(12, len(id))]
+}
+
+func Size(mb float64) string {
+	return units.HumanSize(mb * 1000 * 1000)
+}
+
+func Ago(unix int64) string {
+	return units.HumanDuration(time.Since(time.Unix(unix, 0))) + " ago"
+}
+
+templ PageHeader(title string) {
+	<header class="flex flex-wrap items-center justify-between gap-3">
+		<h1>{ title }</h1>
+		{ children... }
+	</header>
+}
+
+templ Search(label string) {
+	<input type="search" autocomplete="off" aria-label={ label } placeholder={ label } class="input"/>
+}
+
+// Dialog is opened by any button with data-dialog-target set to its id.
+templ Dialog(id, title, description, class string) {
+	<dialog id={ id } closedby="any" aria-labelledby={ id + "-title" } class={ class }>
+		<div class="flex items-start justify-between gap-4">
+			<h2 id={ id + "-title" } class="text-xl">{ title }</h2>
+			<button type="button" data-dialog-close aria-label="Close" class="p-1 text-muted hover:text-ink">
+				@Icon("close")
+			</button>
+		</div>
+		<p class="mt-1 mb-5 text-muted whitespace-normal">{ description }</p>
+		{ children... }
+	</dialog>
+}
+
+templ Loading() {
+	<p data-loading class="text-muted">Loading…</p>
+}

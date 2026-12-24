@@ -31,7 +31,7 @@ func CustomHTTPErrorHandler(err error, c echo.Context) {
 	isError = true
 
 	renderView(c, errors_pages.ErrorIndex(
-		fmt.Sprintf("| Error (%d)", code),
+		fmt.Sprintf("Error %d |", code),
 		fromProtected,
 		isError,
 		errorPage(),

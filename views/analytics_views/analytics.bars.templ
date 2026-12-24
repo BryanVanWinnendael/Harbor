@@ -1,0 +1,45 @@
+package analytics_views
+
+import "fmt"
+
+type bar struct {
+	Name   string
+	Value  float64
+	Label  string
+	Detail string
+}
+
+// width scales bars against the largest one, so small differences stay readable.
+func (b bar) width(bars []bar) string {
+	max := 0.0
+	for _, other := range bars {
+		if other.Value > max {
+			max = other.Value
+		}
+	}
+	if max == 0 {
+		return "width: 0%"
+	}
+	return fmt.Sprintf("width: %.2f%%", b.Value/max*100)
+}
+
+templ barList(bars []bar) {
+	<ul class="flex flex-col gap-3">
+		for _, b := range bars {
+			<li title={ b.Name + ": " + b.Label + " " + b.Detail }>
+				<div class="flex items-baseline gap-3">
+					<span class="truncate">{ b.Name }</span>
+					<span class="ml-auto shrink-0 tabular-nums">
+						if b.Detail != "" {
+							<span class="mr-2 text-xs text-muted">{ b.Detail }</span>
+						}
+						{ b.Label }
+					</span>
+				</div>
+				<div class="mt-1.5 h-1.5">
+					<div class="h-full min-w-[2px] rounded-full bg-accent" style={ b.width(bars) }></div>
+				</div>
+			</li>
+		}
+	</ul>
+}

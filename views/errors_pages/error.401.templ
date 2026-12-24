@@ -1,36 +1,31 @@
 package errors_pages
 
-import "github.com/BryanVanWinnendael/Harbor/views/layout"
+import (
+	"github.com/BryanVanWinnendael/Harbor/views/layout"
+	"github.com/BryanVanWinnendael/Harbor/views/ui"
+)
+
+templ errorPage(code, title, description, href, action string) {
+	<section class="w-full max-w-sm">
+		@ui.Logo()
+		<p class="mt-8 font-mono text-muted">{ code }</p>
+		<h1 class="mt-1 text-2xl font-semibold tracking-tight">{ title }</h1>
+		<p class="mt-2 text-muted leading-relaxed">{ description }</p>
+		<a hx-swap="transition:true" href={ templ.URL(href) } class="btn btn-primary mt-6">{ action }</a>
+	</section>
+}
 
 templ Error401() {
-<section class="flex flex-col items-center justify-center h-[100vh] gap-4">
-	<div class="items-center justify-center flex flex-col gap-4">
-		<h1 class="text-9xl font-extrabold text-white tracking-widest">
-			401
-		</h1>
-	</div>
-	<p class="text-xs text-center md:text-sm text-gray-400">
-		Please provide valid credentials.
-	</p>
-	<a hx-swap="transition:true" href="/login" class="font-semibold">
-		Go Login Page
-	</a>
-</section>
+	@errorPage("401", "You're signed out", "Sign in to manage the containers on this host.", "/login", "Go to sign in")
 }
 
 templ ErrorIndex(
-title string,
-fromProtected bool,
-isError bool,
-cmp templ.Component,
+	title string,
+	fromProtected bool,
+	isError bool,
+	cmp templ.Component,
 ) {
-@layout.Base(
-title,
-fromProtected,
-isError,
-[]string{},
-[]string{},
-) {
-@cmp
-}
+	@layout.Base(title, "", fromProtected, isError, []string{}, []string{}) {
+		@cmp
+	}
 }

@@ -2,72 +2,68 @@ package container_views
 
 import (
 	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/BryanVanWinnendael/Harbor/views/ui"
 	"github.com/docker/docker/api/types"
 )
 
+// ports drops duplicates, as Docker lists a published port for both IPv4 and IPv6.
+func ports(container types.Container) (labels []string) {
+	for _, p := range container.Ports {
+		label := fmt.Sprintf("%d/%s", p.PrivatePort, p.Type)
+		if p.PublicPort != 0 {
+			label = fmt.Sprintf("%d → %d", p.PublicPort, p.PrivatePort)
+		}
+		if !slices.Contains(labels, label) {
+			labels = append(labels, label)
+		}
+	}
+	return labels
+}
+
+// ContainerRefresh is what the containers page polls; the summary swaps out-of-band.
+templ ContainerRefresh(containers []types.Container) {
+	@ContainerTable(containers)
+	@ContainerSummary(containers, true)
+}
+
 templ ContainerTable(containers []types.Container) {
-	<div class="w-full h-full overflow-y-auto">
-		<table class="min-w-full divide-y divide-neutral-800/50">
+	if len(containers) == 0 {
+		<p class="p-12 text-center text-muted">No containers found. If you expected some, check that Harbor can reach the Docker socket.</p>
+	} else {
+		<table class="w-full text-left">
 			<thead>
 				<tr>
-					<th scope="col" class="py-3.5 px-4 text-sm font-normal text-left text-gray-400">
-						ID
-					</th>
-					<th scope="col" class="px-4 py-3.5 text-sm font-normal text-left text-gray-400">
-						Name
-					</th>
-					<th scope="col" class="px-4 py-3.5 text-sm font-normal text-left text-gray-400">
-						State
-					</th>
-					<th scope="col" class="px-4 py-3.5 text-sm font-normal text-left text-gray-400">
-						Ports
-					</th>
-					<th scope="col" class="px-4 py-3.5 text-sm font-normal text-left text-gray-400">
-						Created
-					</th>
-					<th scope="col" class="relative py-3.5 px-4">
-						<span class="sr-only">View</span>
-					</th>
+					<th>Name</th>
+					<th>State</th>
+					<th>Status</th>
+					<th>Ports</th>
+					<th>Image</th>
 				</tr>
 			</thead>
-			<tbody class="divide-y divide-neutral-800/50">
-				for _, container := range containers {
-					<tr>
-						<td class="px-4 py-4 text-sm font-medium text-gray-200 whitespace-nowrap">
-							<div class="inline-flex items-center gap-x-3">
-								<p>{ container.ID }</p>
-							</div>
+			<tbody>
+				for _, c := range containers {
+					<tr data-text={ strings.Join([]string{ui.Name(c.Names), c.State, c.Image, c.ID, c.Labels["com.docker.compose.project"]}, " ") } class="relative hover:bg-raised/50">
+						<td class="font-medium whitespace-nowrap">
+							<a href={ templ.URL("/containers/" + c.ID) } class="after:absolute after:inset-0">{ ui.Name(c.Names) }</a>
 						</td>
-						<td class="px-4 py-4 text-sm text-gray-300 whitespace-nowrap">
-							{ container.Names[0] }
+						<td>
+							@ContainerStatus(c.State)
 						</td>
-						<td class="px-4 py-4 text-sm font-medium text-gray-700 whitespace-nowrap">
-							@ContainerStatus(container.State)
-						</td>
-						<td class="px-4 py-4 text-sm text-gray-300 whitespace-nowrap">
-							<div class="flex gap-2">
-								for _, port := range container.Ports {
-									<div class="inline-flex items-center px-3 py-1 rounded-full gap-x-2 text-emerald-500 bg-gray-800">
-										<p>
-											{ fmt.Sprintf("%d:%d", port.PrivatePort, port.PublicPort) }
-										</p>
-									</div>
+						<td class={ "whitespace-nowrap", templ.KV("text-danger", strings.Contains(c.Status, "unhealthy")), templ.KV("text-muted", !strings.Contains(c.Status, "unhealthy")) }>{ c.Status }</td>
+						<td>
+							<div class="flex gap-1.5">
+								for _, port := range ports(c) {
+									<span class="chip">{ port }</span>
 								}
 							</div>
 						</td>
-						<td class="px-4 py-4 text-sm text-gray-300 whitespace-nowrap">
-							{ container.Status }
-						</td>
-						<td class="px-4 py-4 text-sm whitespace-nowrap">
-							<div class="flex items-center gap-x-6">
-								<a href={ templ.URL("/containers/" + container.ID) }>
-									View
-								</a>
-							</div>
-						</td>
+						<td class="text-muted max-w-xs truncate" title={ c.Image }>{ c.Image }</td>
 					</tr>
 				}
 			</tbody>
 		</table>
-	</div>
+	}
 }

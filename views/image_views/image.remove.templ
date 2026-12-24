@@ -1,98 +1,28 @@
 package image_views
 
-templ ImageRemove(imageID string, repos []string) {
+import "github.com/BryanVanWinnendael/Harbor/views/ui"
+
+templ ImageRemove(imageID, imageName string) {
 	<button
 		type="button"
-		data-dialog-target={ "dialog-remove-" + imageID }
-		class="w-full h-full flex items-center justify-center gap-2 bg-red-800 hover:bg-red-900 text-white font-bold py-2 px-4 rounded border border-neutral-800/50 transition duration-100"
+		data-dialog-target={ "dialog-remove-" + ui.ShortID(imageID) }
+		aria-label={ "Remove " + imageName }
+		title="Remove"
+		class="btn btn-danger !px-3"
 	>
-		<svg
-			width="14"
-			height="14"
-			viewBox="0 0 24 24"
-			fill="none"
-			xmlns="http://www.w3.org/2000/svg"
-		>
-			<path
-				d="M6 7H18M10 11V17M14 11V17M8 7L9 21H15L16 7M9 7L10 4H14L15 7M4 7H20"
-				stroke="currentColor"
-				stroke-width="1.5"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-			></path>
-		</svg>
-		remove
+		@ui.Icon("remove")
 	</button>
-	<div
-		data-dialog-backdrop={ "dialog-remove-" + imageID }
-		data-dialog-backdrop-close="true"
-		class="hidden fixed inset-0 z-[999] flex h-screen w-screen items-center justify-center bg-black bg-opacity-60 p-4 backdrop-blur-sm"
-	>
-		<div
-			data-dialog={ "dialog-remove-" + imageID }
-			class="relative w-full max-w-md overflow-hidden rounded-lg border border-neutral-800/50 bg-[#171717] text-white shadow-2xl opacity-0 scale-95 transition duration-200"
+	@ui.Dialog("dialog-remove-"+ui.ShortID(imageID), "Remove image?", "Removes "+imageName+" from this host. Docker refuses if a container still uses it.", "") {
+		<p class="mb-2 text-muted">Running containers on this image</p>
+		<div hx-get={ "/images/" + imageID + "/containers" } hx-trigger="load"></div>
+		<button
+			type="button"
+			hx-target="body"
+			hx-delete={ "/images/" + imageID + "/remove" }
+			hx-replace-url="true"
+			class="btn btn-danger w-full"
 		>
-			<div class="bg-black p-5">
-				<div class="flex items-start gap-3">
-					<div class="min-w-0">
-						<h3 class="text-xl font-semibold tracking-tight">
-							Remove image
-						</h3>
-						<p class="mt-2 text-sm leading-6 text-gray-400">
-							Are you sure you want to remove this image?
-						</p>
-					</div>
-					<button
-						type="button"
-						data-dialog-close="true"
-						class="ml-auto shrink-0 text-gray-500 transition hover:text-gray-200"
-					>
-						<svg
-							width="18"
-							height="18"
-							viewBox="0 0 24 24"
-							fill="none"
-							xmlns="http://www.w3.org/2000/svg"
-						>
-							<path
-								d="M6 6L18 18M18 6L6 18"
-								stroke="currentColor"
-								stroke-width="1.5"
-								stroke-linecap="round"
-							></path>
-						</svg>
-					</button>
-				</div>
-				<div class="mt-8">
-					<p class="text-sm leading-6 text-gray-400">
-						Removing this image will remove it from the following container(s):
-					</p>
-					<div
-						hx-get={ "/images/" + imageID + "/containers" }
-						hx-trigger="load"
-						hx-swap="innerHTML"
-						class="mt-3 rounded-lg border border-neutral-800/50 bg-[#0b0b0b] p-3"
-					></div>
-				</div>
-				<div class="mt-8 flex justify-end gap-3">
-					<button
-						type="button"
-						data-dialog-close="true"
-						class="bg-black hover:bg-neutral-900 text-white font-bold py-2 px-4 rounded border border-neutral-800/50 transition duration-100"
-					>
-						cancel
-					</button>
-					<button
-						type="button"
-						hx-target="body"
-						hx-delete={ "/images/" + imageID + "/remove" }
-						hx-swap="transition:false"
-						class="bg-red-800 hover:bg-red-900 text-white font-bold py-2 px-4 rounded border border-neutral-800/50 transition duration-100"
-					>
-						remove
-					</button>
-				</div>
-			</div>
-		</div>
-	</div>
+			Remove image
+		</button>
+	}
 }

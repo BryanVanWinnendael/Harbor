@@ -1,29 +1,40 @@
 package container_views
 
-import "github.com/BryanVanWinnendael/Harbor/dto"
+import (
+	"strings"
+
+	"github.com/BryanVanWinnendael/Harbor/dto"
+)
+
+templ graph(label, value, detail string) {
+	<section class="card overflow-hidden flex flex-col">
+		<div class="flex items-baseline justify-between gap-3 p-6 pb-0">
+			<h2>{ label }</h2>
+			<span class="text-muted">{ detail }</span>
+		</div>
+		<p class="px-6 py-1 text-4xl font-semibold tracking-tight">{ value }</p>
+		<svg data-graph={ label } data-value={ strings.TrimSuffix(value, "%") } viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" class="mt-auto w-full h-20 text-accent">
+			<polygon fill="currentColor" fill-opacity="0.15"></polygon>
+			<polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>
+		</svg>
+	</section>
+}
+
+templ stat(label, value string) {
+	<div class="flex justify-between gap-3">
+		<dt class="text-muted">{ label }</dt>
+		<dd class="font-medium tabular-nums">{ value }</dd>
+	</div>
+}
 
 templ ContainerStats(stats dto.ContainerStats) {
-	<div id="stats-content" class="flex flex-wrap gap-2 w-full">
-		<p class="inline-flex items-center px-3 py-1 rounded-full gap-x-2 text-white bg-black border border-neutral-800/50">
-			cpu: { stats.CPUPercentage }
-		</p>
-		<p class="inline-flex items-center px-3 py-1 rounded-full gap-x-2 text-white bg-black border border-neutral-800/50">
-			memory: { stats.MemoryUsageMB } MB / { stats.MemoryLimitMB } MB ({ stats.MemoryUsagePercentage })
-		</p>
-		<p class="inline-flex items-center px-3 py-1 rounded-full gap-x-2 text-white bg-black border border-neutral-800/50">
-			network ↓ { stats.NetworkRxMB }
-		</p>
-		<p class="inline-flex items-center px-3 py-1 rounded-full gap-x-2 text-white bg-black border border-neutral-800/50">
-			network ↑ { stats.NetworkTxMB }
-		</p>
-		<p class="inline-flex items-center px-3 py-1 rounded-full gap-x-2 text-white bg-black border border-neutral-800/50">
-			disk ↓ { stats.BlockReadMB }
-		</p>
-		<p class="inline-flex items-center px-3 py-1 rounded-full gap-x-2 text-white bg-black border border-neutral-800/50">
-			disk ↑ { stats.BlockWriteMB }
-		</p>
-		<p class="inline-flex items-center px-3 py-1 rounded-full gap-x-2 text-white bg-black border border-neutral-800/50">
-			processes: { stats.PIDs }
-		</p>
-	</div>
+	@graph("CPU", stats.CPUPercentage, "")
+	@graph("Memory", stats.MemoryUsagePercentage, stats.MemoryUsageMB+" of "+stats.MemoryLimitMB+" MB")
+	<dl class="card p-6 flex flex-col justify-between gap-2">
+		@stat("Network received", stats.NetworkRxMB)
+		@stat("Network sent", stats.NetworkTxMB)
+		@stat("Disk read", stats.BlockReadMB)
+		@stat("Disk written", stats.BlockWriteMB)
+		@stat("Processes", stats.PIDs)
+	</dl>
 }

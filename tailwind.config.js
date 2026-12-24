@@ -1,11 +1,16 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: [
-    "./views/**/*.{html,js,templ,go}",
-    "./views/common/**/*.{html,js,templ,go}",
-  ],
+  content: ["./views/**/*.templ"],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        // Set per theme in css/input.css
+        ...Object.fromEntries(
+          ["page", "panel", "raised", "line", "muted", "ink", "accent", "on-accent", "danger"].map((c) => [c, `rgb(var(--${c}) / <alpha-value>)`]),
+        ),
+      },
+      fontFamily: { sans: ["Geist", "system-ui", "sans-serif"] },
+    },
   },
-  plugins: [require("@tailwindcss/forms"), require("@tailwindcss/typography")],
+  plugins: [require("@tailwindcss/forms")],
 }

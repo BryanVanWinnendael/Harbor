@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/BryanVanWinnendael/Harbor/dto"
 	"github.com/BryanVanWinnendael/Harbor/views/container_views"
@@ -44,7 +45,7 @@ type ContainerHandler struct {
 func (cs *ContainerHandler) getContainers(c echo.Context) error {
 	containers, _ := cs.ContainerServices.GetContainers()
 
-	return renderView(c, container_views.ContainerTable(containers))
+	return renderView(c, container_views.ContainerRefresh(containers))
 }
 
 func (cs *ContainerHandler) listContainers(c echo.Context) error {
@@ -72,7 +73,7 @@ func (cs *ContainerHandler) getContainer(c echo.Context) error {
 	}
 
 	return renderView(c, container_views.ContainerIndex(
-		container.Name+" |",
+		strings.TrimPrefix(container.Name, "/")+" |",
 		fromProtected,
 		isError,
 		getFlashmessages(c, "error"),

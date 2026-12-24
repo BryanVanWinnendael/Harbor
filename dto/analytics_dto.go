@@ -11,13 +11,13 @@ type UsageDTO struct {
 
 type ContainerMemoryUsageDTO struct {
 	ContainerName string  `json:"containerName"`
-	MemoryUsage   float64 `json:"memoryUsageMB"`
+	MemoryUsage   float64 `json:"memoryUsage"`
+	MemoryUsageMB float64 `json:"memoryUsageMB"`
 }
 
+// Containers is sorted from most to least usage.
 type ContainersMemoryUsageDTO struct {
-	MostUsageContainer  ContainerMemoryUsageDTO   `json:"mostUsageContainer"`
-	LeastUsageContainer ContainerMemoryUsageDTO   `json:"leastUsageContainer"`
-	RestUsageContainer  []ContainerMemoryUsageDTO `json:"restUsageContainer"`
+	Containers []ContainerMemoryUsageDTO `json:"containers"`
 }
 
 type ContainerCpuUsageDTO struct {
@@ -25,10 +25,9 @@ type ContainerCpuUsageDTO struct {
 	CpuUsage      float64 `json:"cpuUsage"`
 }
 
+// Containers is sorted from most to least usage.
 type ContainersCpuUsageDTO struct {
-	MostUsageContainer  ContainerCpuUsageDTO   `json:"mostUsageContainer"`
-	LeastUsageContainer ContainerCpuUsageDTO   `json:"leastUsageContainer"`
-	RestUsageContainer  []ContainerCpuUsageDTO `json:"restUsageContainer"`
+	Containers []ContainerCpuUsageDTO `json:"containers"`
 }
 
 type ContainersNetworkUsageDTO struct {
