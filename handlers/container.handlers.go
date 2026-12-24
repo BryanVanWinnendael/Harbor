@@ -43,7 +43,10 @@ type ContainerHandler struct {
 }
 
 func (cs *ContainerHandler) getContainers(c echo.Context) error {
-	containers, _ := cs.ContainerServices.GetContainers()
+	containers, err := cs.ContainerServices.GetContainers()
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get containers"})
+	}
 
 	return renderView(c, container_views.ContainerRefresh(containers))
 }
@@ -51,13 +54,19 @@ func (cs *ContainerHandler) getContainers(c echo.Context) error {
 func (cs *ContainerHandler) listContainers(c echo.Context) error {
 	isError = false
 
-	containers, _ := cs.ContainerServices.GetContainers()
+	errMsgs := getFlashmessages(c, "error")
+
+	containers, err := cs.ContainerServices.GetContainers()
+	if err != nil {
+		c.Logger().Error(err)
+		errMsgs = append(errMsgs, "Can't reach Docker. Check that it is running and that Harbor may use /var/run/docker.sock")
+	}
 
 	return renderView(c, container_views.ContainerIndex(
 		"Containers |",
 		fromProtected,
 		isError,
-		getFlashmessages(c, "error"),
+		errMsgs,
 		getFlashmessages(c, "success"),
 		container_views.ContainerHome(containers),
 	))
@@ -85,7 +94,10 @@ func (cs *ContainerHandler) getContainer(c echo.Context) error {
 func (cs *ContainerHandler) getContainerStatus(c echo.Context) error {
 	id := c.Param("id")
 
-	container, _, _ := cs.ContainerServices.GetContainer(id)
+	container, _, err := cs.ContainerServices.GetContainer(id)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get container status"})
+	}
 
 	return renderView(c, container_views.ContainerStatus(container.State.Status))
 }
@@ -93,7 +105,11 @@ func (cs *ContainerHandler) getContainerStatus(c echo.Context) error {
 func (cs *ContainerHandler) getContainerLogs(c echo.Context) error {
 	id := c.Param("id")
 
-	logs, _ := cs.ContainerServices.GetContainerLogs(id)
+	logs, err := cs.ContainerServices.GetContainerLogs(id)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get container logs"})
+	}
+
 	return renderView(c, container_views.ContainerLogs(logs))
 }
 

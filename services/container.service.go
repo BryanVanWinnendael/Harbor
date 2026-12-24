@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -16,7 +15,6 @@ import (
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/filters"
-	"github.com/docker/docker/api/types/image"
 	"github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/api/types/strslice"
 	"github.com/docker/docker/pkg/stdcopy"
@@ -104,37 +102,27 @@ func (cs *ContainerServices) UnpauseContainer(id string) error {
 }
 
 func (cs *ContainerServices) GetContainerLogs(id string) (string, error) {
-	options := container.LogsOptions{ShowStdout: true, ShowStderr: true}
+	info, err := cs.cli.ContainerInspect(context.Background(), id)
+	if err != nil {
+		return "", err
+	}
 
-	logs, err := cs.cli.ContainerLogs(context.Background(), id, options)
+	logs, err := cs.cli.ContainerLogs(context.Background(), id, container.LogsOptions{ShowStdout: true, ShowStderr: true})
 	if err != nil {
 		return "", err
 	}
 	defer logs.Close()
 
-	var lines []string
+	var output strings.Builder
 
-	hdr := make([]byte, 8)
-	for {
-		_, err := logs.Read(hdr)
-		if err != nil {
-			if err == io.EOF {
-				break
-			}
-			return "", err
-		}
-
-		count := binary.BigEndian.Uint32(hdr[4:])
-		dat := make([]byte, count)
-		_, err = logs.Read(dat)
-		if err != nil {
-			return "", err
-		}
-
-		lines = append(lines, string(dat))
+	// Containers with a TTY send plain text, others multiplex stdout/stderr
+	if info.Config.Tty {
+		_, err = io.Copy(&output, logs)
+	} else {
+		_, err = stdcopy.StdCopy(&output, &output, logs)
 	}
 
-	return strings.Join(lines, "\n"), nil
+	return output.String(), err
 }
 
 func (cs *ContainerServices) StopContainer(id string) error {
@@ -220,11 +208,9 @@ func (cs *ContainerServices) RemoveContainer(id string) error {
 
 func (cs *ContainerServices) SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort string) error {
 	imageName := "mysql:latest"
-	reader, err := cs.cli.ImagePull(context.Background(), imageName, image.PullOptions{})
-	if err != nil {
+	if err := pullImage(cs.cli, imageName); err != nil {
 		return fmt.Errorf("error pulling image: %w", err)
 	}
-	defer reader.Close()
 
 	config := &container.Config{
 		Image: imageName,
