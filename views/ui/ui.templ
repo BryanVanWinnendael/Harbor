@@ -4,12 +4,34 @@ import (
 	"strings"
 	"time"
 
+	"github.com/docker/docker/api/types"
 	"github.com/docker/go-units"
 )
 
 // Name strips the leading slash Docker puts in front of container names.
 func Name(names []string) string {
 	return strings.TrimPrefix(strings.Join(names, ", "), "/")
+}
+
+func ContainerNames(containers []types.Container) string {
+	names := []string{}
+	for _, c := range containers {
+		names = append(names, Name(c.Names))
+	}
+	return strings.Join(names, " ")
+}
+
+// ContainerChips links to the containers that use something.
+templ ContainerChips(containers []types.Container, empty string) {
+	if len(containers) == 0 {
+		<span class="text-xs text-muted">{ empty }</span>
+	} else {
+		<div class="flex flex-wrap gap-1.5">
+			for _, c := range containers {
+				<a href={ templ.URL("/containers/" + c.ID) } class="chip">{ Name(c.Names) }</a>
+			}
+		</div>
+	}
 }
 
 // ShortID returns the familiar 12 character form of a container or image ID.

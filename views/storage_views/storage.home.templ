@@ -1,0 +1,77 @@
+package storage_views
+
+import (
+	"slices"
+
+	"github.com/BryanVanWinnendael/Harbor/dto"
+	"github.com/BryanVanWinnendael/Harbor/views/ui"
+	"github.com/docker/docker/api/types"
+)
+
+templ StorageHome() {
+	@ui.PageHeader("storage", "Volumes & networks", "Where containers keep data, and how they connect") {
+		@ui.Search("Search volumes and networks")
+	}
+	<div class="page">
+		for _, part := range []string{"volumes", "networks"} {
+			<section class="container-group">
+				<h2 class="mb-2.5">{ part }</h2>
+				<div hx-get={ "/storage/" + part } hx-trigger="load">
+					@ui.Loading()
+				</div>
+			</section>
+		}
+	</div>
+}
+
+templ Volumes(volumes []dto.Volume) {
+	if len(volumes) == 0 {
+		@ui.Empty("No volumes on this host.")
+	}
+	<ul class="flex flex-col gap-2">
+		for _, v := range volumes {
+			@row("storage", v.Name, size(v), v.Containers) {
+				if len(v.Containers) == 0 {
+					@remove("/storage/volumes/"+v.Name, v.Name, "Remove the volume "+v.Name+"? The data in it is deleted for good.")
+				}
+			}
+		}
+	</ul>
+}
+
+func size(v dto.Volume) string {
+	if v.SizeMB < 0 {
+		return "Size unknown"
+	}
+	return ui.Size(v.SizeMB)
+}
+
+templ Networks(networks []dto.Network) {
+	<ul class="flex flex-col gap-2">
+		for _, n := range networks {
+			@row("networks", n.Name, n.Driver, n.Containers) {
+				if len(n.Containers) == 0 && !slices.Contains([]string{"bridge", "host", "none"}, n.Name) {
+					@remove("/storage/networks/"+n.ID, n.Name, "Remove the network "+n.Name+"?")
+				}
+			}
+		}
+	</ul>
+}
+
+templ row(icon, name, detail string, containers []types.Container) {
+	<li data-text={ name + " " + ui.ContainerNames(containers) } class="row">
+		@ui.Tile(icon, "bg-ink/10 text-muted")
+		<div class="flex-1 min-w-[10rem]">
+			<p class="text-sm font-semibold break-all">{ name }</p>
+			<p class="mt-0.5 text-xs text-muted">{ detail }</p>
+		</div>
+		@ui.ContainerChips(containers, "Not used")
+		{ children... }
+	</li>
+}
+
+templ remove(url, name, question string) {
+	<button type="button" hx-delete={ url } hx-target="body" hx-confirm={ question } aria-label={ "Remove " + name } title="Remove" class="btn btn-danger !px-2.5">
+		@ui.Icon("remove")
+	</button>
+}

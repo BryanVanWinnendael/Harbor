@@ -18,8 +18,8 @@ templ navLink(href, label, section, current string) {
 }
 
 templ Nav(current string) {
-	<nav id="sidenav" aria-label="Main" class="relative shrink-0 flex items-center md:items-stretch md:flex-col gap-0.5 p-2.5">
-		<div class="brand flex items-center gap-2.5 px-[3px] py-1 mr-auto md:mr-0 md:mb-3 overflow-hidden whitespace-nowrap">
+	<nav id="sidenav" aria-label="Main" class="relative shrink-0 flex max-md:overflow-x-auto items-center md:items-stretch md:flex-col gap-0.5 p-2.5">
+		<div class="brand shrink-0 flex items-center gap-2.5 px-[3px] py-1 mr-auto md:mr-0 md:mb-3 overflow-hidden whitespace-nowrap">
 			@ui.Logo()
 			<span class="nav-label hidden sm:block text-sm leading-tight font-bold">
 				Harbor
@@ -31,6 +31,7 @@ templ Nav(current string) {
 		</div>
 		@navLink("/", "Containers", "containers", current)
 		@navLink("/images", "Images", "images", current)
+		@navLink("/storage", "Volumes & networks", "storage", current)
 		@navLink("/containers/info", "Environment", "environment", current)
 		@navLink("/analytics", "Analytics", "analytics", current)
 		@navLink("/alerts", "Alerts", "alerts", current)

@@ -6,13 +6,5 @@ import (
 )
 
 templ ImageContainers(containers []types.Container) {
-	if len(containers) == 0 {
-		<span class="text-xs text-muted">Not running</span>
-	} else {
-		<div class="flex flex-wrap gap-1.5">
-			for _, container := range containers {
-				<a href={ templ.URL("/containers/" + container.ID) } class="chip">{ ui.Name(container.Names) }</a>
-			}
-		</div>
-	}
+	@ui.ContainerChips(containers, "Not running")
 }

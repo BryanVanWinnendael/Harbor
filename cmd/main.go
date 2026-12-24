@@ -65,11 +65,12 @@ func main() {
 	alh := handlers.NewAlertHandler(als)
 
 	aph := handlers.NewAppHandler(services.NewAppServices(cli))
+	sh := handlers.NewStorageHandler(services.NewStorageServices(cli))
 
 	go als.Watch()
 	go as.RecordHistory()
 
-	handlers.SetupRoutes(e, ah, ch, ih, anh, ceh, alh, aph)
+	handlers.SetupRoutes(e, ah, ch, ih, anh, ceh, alh, aph, sh)
 
 	e.Logger.Fatal(e.Start(":3000"))
 }

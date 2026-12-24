@@ -138,7 +138,7 @@
   }
 
   .nav-item {
-    @apply flex items-center gap-2.5 h-9 md:h-[34px] px-2.5 rounded-[9px] border border-transparent text-[13px] font-semibold text-muted whitespace-nowrap overflow-hidden transition-colors hover:bg-raised/60 hover:text-ink;
+    @apply flex items-center gap-2.5 h-9 md:h-[34px] px-2 md:px-2.5 shrink-0 rounded-[9px] border border-transparent text-[13px] font-semibold text-muted whitespace-nowrap overflow-hidden transition-colors hover:bg-raised/60 hover:text-ink;
   }
 
   .nav-item[aria-current] {
