@@ -17,6 +17,9 @@ templ Scripts() {
 				try { localStorage.setItem("harbor-sidenav", JSON.stringify(sidebar)); } catch (e) {}
 			}
 			setSidebar({});
+			// An open menu would cover the page once the screen is wide enough for the sidebar
+			matchMedia("(min-width: 768px)").addEventListener("change", () => document.getElementById("sidenav")?.hidePopover());
+
 			// Themes: black (default), light, dark
 			let theme = "black", transition;
 			try { theme = localStorage.getItem("harbor-theme") || theme; } catch (e) {}

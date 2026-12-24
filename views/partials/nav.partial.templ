@@ -24,39 +24,50 @@ templ navLink(href, label, section, current string) {
 		}
 	>
 		@ui.Icon(section)
-		<span class="nav-label hidden md:inline truncate">{ label }</span>
+		<span class="nav-label truncate">{ label }</span>
 	</a>
 }
 
+// Nav is a sidebar on wide screens. On small ones it is a popover that slides in from the menu button.
 templ Nav(current string) {
-	<nav id="sidenav" aria-label="Main" class="relative shrink-0 flex max-md:overflow-x-auto items-center md:items-stretch md:flex-col gap-0.5 p-2.5">
-		<div class="brand shrink-0 flex items-center gap-2.5 px-[3px] py-1 mr-auto md:mr-0 md:mb-3 overflow-hidden whitespace-nowrap">
+	<div class="md:hidden shrink-0 flex items-center gap-2.5 px-4 py-2.5">
+		<button type="button" popovertarget="sidenav" aria-label="Open the menu" class="btn !px-0 w-9">
+			@ui.Icon("menu")
+		</button>
+		@ui.Logo()
+		<span class="text-sm font-bold">Harbor</span>
+	</div>
+	<nav id="sidenav" popover aria-label="Main" class="shrink-0 flex flex-col gap-0.5 p-2.5">
+		<div class="brand shrink-0 flex items-center gap-2.5 px-[3px] py-1 mb-3 overflow-hidden whitespace-nowrap">
 			@ui.Logo()
-			<span class="nav-label hidden sm:block text-sm leading-tight font-bold">
+			<span class="nav-label text-sm leading-tight font-bold">
 				Harbor
 				<span class="block text-[11px] font-medium text-muted">Docker manager</span>
 			</span>
 			<button type="button" data-sidebar-toggle title="Toggle sidebar" aria-label="Toggle sidebar" class="hidden md:grid place-items-center shrink-0 w-8 h-8 ml-auto rounded-[7px] text-muted transition-colors hover:bg-raised hover:text-ink">
 				@ui.Icon("collapse")
 			</button>
+			<button type="button" popovertarget="sidenav" popovertargetaction="hide" aria-label="Close the menu" class="md:hidden grid place-items-center shrink-0 w-9 h-9 ml-auto rounded-[7px] text-muted">
+				@ui.Icon("close")
+			</button>
 		</div>
-		<button type="button" data-palette title="Jump to… (Ctrl+K)" aria-label="Open the command palette" class="nav-item max-md:!hidden !border-line mb-2">
+		<button type="button" data-palette title="Jump to… (Ctrl+K)" aria-label="Open the command palette" class="nav-item !border-line mb-2">
 			@ui.Icon("search")
 			<span class="nav-label font-medium">Jump to…</span>
-			<kbd class="nav-label ml-auto font-sans text-[11px] font-medium">Ctrl K</kbd>
+			<kbd class="nav-label max-md:hidden ml-auto font-sans text-[11px] font-medium">Ctrl K</kbd>
 		</button>
 		for _, page := range pages {
 			@navLink(page.href, page.label, page.section, current)
 		}
-		<button type="button" data-dialog-target="dialog-prune" title="Clean up" aria-label="Clean up" class="nav-item md:mt-auto">
+		<button type="button" data-dialog-target="dialog-prune" title="Clean up" aria-label="Clean up" class="nav-item mt-auto">
 			@ui.Icon("remove")
-			<span class="nav-label hidden md:inline">Clean up</span>
+			<span class="nav-label">Clean up</span>
 		</button>
-		<div role="group" aria-label="Theme" class="theme-picker flex shrink-0 self-center md:self-stretch my-1 rounded-[9px] border border-line bg-raised p-[3px]">
+		<div role="group" aria-label="Theme" class="theme-picker flex shrink-0 my-1 rounded-[9px] border border-line bg-raised p-[3px]">
 			for _, theme := range []string{"light", "dark", "black"} {
 				<button type="button" data-theme-set={ theme } title={ theme + " theme" } aria-label={ theme + " theme" } class="flex-1 flex items-center justify-center gap-1.5 h-7 min-w-7 rounded-md text-[11px] font-semibold capitalize text-muted transition-colors hover:text-ink aria-pressed:bg-ink/10 aria-pressed:text-ink">
 					@ui.Icon(theme)
-					<span class="hidden md:inline">{ theme }</span>
+					<span>{ theme }</span>
 				</button>
 			}
 		</div>
