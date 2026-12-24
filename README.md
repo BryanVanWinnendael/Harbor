@@ -8,9 +8,9 @@
 - One-click PostgreSQL, MySQL, Redis and WordPress
 - Pull images, with progress
 - Create containers from an image
-- Analytics, with a week of CPU and memory history per container
+- Analytics, with a week of CPU, memory, network and disk history and the biggest spikes
 - See and remove volumes and networks
-- Optional email alerts when a container crashes, runs out of memory or turns unhealthy (set up on the Alerts page)
+- Optional email alerts when a container crashes, runs out of memory, turns unhealthy or uses much more than normal (set up on the Alerts page)
 - Jump anywhere with Ctrl+K
 - Cleanup docker with prune
 
@@ -85,3 +85,11 @@ When making changes to the code with tailwind make sure to run.
 ```bash
 ./tailwindcss -i css/input.css -o css/output.css --watch
 ```
+
+## Releasing
+Push a branch named after the new version, made from an up-to-date main:
+```bash
+git switch -c release/1.2.0
+git push -u origin release/1.2.0
+```
+GitHub then builds the Docker image and creates the tag and release `v1.2.0`.

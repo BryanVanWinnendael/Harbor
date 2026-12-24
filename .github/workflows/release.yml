@@ -1,20 +1,16 @@
 name: Harbor Release
 
+# Pushing a branch like release/1.2.0 builds the image, then creates the tag and release v1.2.0
 on:
-  workflow_dispatch:
-    inputs:
-      version_bump:
-        description: "Version bump"
-        required: true
-        type: choice
-        options:
-          - patch
-          - minor
-          - major
+  push:
+    branches:
+      - "release/*"
 
 permissions:
   contents: write
   packages: write
+
+concurrency: release
 
 jobs:
   release:
@@ -29,50 +25,34 @@ jobs:
       - name: Determine version
         shell: bash
         run: |
-          if [ ! -f .version ]; then
-            echo "0.0.0" > .version
-          fi
+          VERSION="${GITHUB_REF_NAME#release/}"
 
-          PREVIOUS_VERSION=$(tr -d '[:space:]' < .version)
-
-          if ! [[ "$PREVIOUS_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Invalid version: $PREVIOUS_VERSION"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Name the branch like release/1.2.0, not $GITHUB_REF_NAME"
             exit 1
           fi
 
-          IFS='.' read -r MAJOR MINOR PATCH <<< "$PREVIOUS_VERSION"
+          if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then
+            echo "::error::v$VERSION is already released, use a new release branch"
+            exit 1
+          fi
 
-          case "${{ inputs.version_bump }}" in
-            major)
-              VERSION="$((MAJOR + 1)).0.0"
-              ;;
-            minor)
-              VERSION="${MAJOR}.$((MINOR + 1)).0"
-              ;;
-            patch)
-              VERSION="${MAJOR}.${MINOR}.$((PATCH + 1))"
-              ;;
-            *)
-              echo "Invalid version bump"
-              exit 1
-              ;;
-          esac
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/harbor"
+          TAGS="$IMAGE:$VERSION"
+          LATEST=false
 
-          echo "PREVIOUS_VERSION=$PREVIOUS_VERSION" >> "$GITHUB_ENV"
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          # A fix for an older version must not become latest
+          if [ "$( (git tag -l 'v*'; echo "v$VERSION") | sort -V | tail -1)" = "v$VERSION" ]; then
+            TAGS="$TAGS,$IMAGE:latest"
+            LATEST=true
+          fi
 
-          echo "$VERSION" > .version
-
-          echo "Previous version: $PREVIOUS_VERSION"
-          echo "New version: $VERSION"
-
-      - name: Set image variables
-        shell: bash
-        run: |
-          OWNER_LC="${GITHUB_REPOSITORY_OWNER,,}"
-
-          echo "OWNER_LC=$OWNER_LC" >> "$GITHUB_ENV"
-          echo "IMAGE=ghcr.io/$OWNER_LC/harbor" >> "$GITHUB_ENV"
+          {
+            echo "VERSION=$VERSION"
+            echo "IMAGE=$IMAGE"
+            echo "TAGS=$TAGS"
+            echo "LATEST=$LATEST"
+          } >> "$GITHUB_ENV"
 
       - name: Log in to GHCR
         uses: docker/login-action@v3
@@ -81,64 +61,27 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Check if version already exists
-        id: check
-        shell: bash
-        run: |
-          IMAGE_VERSION="${IMAGE}:${VERSION}"
-
-          echo "Checking $IMAGE_VERSION"
-
-          if docker manifest inspect "$IMAGE_VERSION" > /dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Image already exists: $IMAGE_VERSION"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Set up Docker Buildx
-        if: steps.check.outputs.exists == 'false'
         uses: docker/setup-buildx-action@v3
 
       - name: Build and push image
-        if: steps.check.outputs.exists == 'false'
         uses: docker/build-push-action@v6
         with:
           context: .
           file: ./Dockerfile
           platforms: linux/arm64
           push: true
-          tags: |
-            ${{ env.IMAGE }}:${{ env.VERSION }}
-            ${{ env.IMAGE }}:latest
+          tags: ${{ env.TAGS }}
           cache-from: type=gha,scope=harbor-arm64
           cache-to: type=gha,mode=max,scope=harbor-arm64
 
-      - name: Commit updated version
-        shell: bash
+      - name: Create tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          git add .version
-
-          git commit \
-            -m "[Harbor Release]: bump version to ${VERSION}"
-
-          git pull --rebase origin "${{ github.ref_name }}"
-          git push
-
-      - name: Create Git tag
-        shell: bash
-        run: |
-          git tag "v${VERSION}"
-          git push origin "v${VERSION}"
-
-      - name: Summary
-        run: |
-          echo "## Harbor Release" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "**Version:** ${VERSION}" >> "$GITHUB_STEP_SUMMARY"
-          echo "**Previous version:** ${PREVIOUS_VERSION}" >> "$GITHUB_STEP_SUMMARY"
-          echo "**Bump:** ${{ inputs.version_bump }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "**Image:** ${IMAGE}:${VERSION}" >> "$GITHUB_STEP_SUMMARY"
+          gh release create "v$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "Harbor $VERSION" \
+            --notes "Docker image: \`$IMAGE:$VERSION\`" \
+            --generate-notes \
+            --latest="$LATEST"
