@@ -40,8 +40,14 @@ func (as *AlertServices) WatchSpikes() {
 // newSpikes returns the current spikes per container, without the ones that were already reported.
 // lastSeen is when each container was last too high.
 func (as *AlertServices) newSpikes(lastSeen map[string]time.Time, now time.Time) (map[string][]dto.Spike, error) {
+	// Count back from the latest measurement, which can be up to a minute old. Older means Harbor was off.
+	var latest int64
+	err := as.store.Db.QueryRow("SELECT COALESCE(MAX(time), 0) FROM usage_history WHERE time <= ?", now.Unix()).Scan(&latest)
+	if err != nil || now.Unix()-latest > 120 {
+		return nil, err
+	}
 	// Measurements are a bit more than a minute apart, so look back far enough to see all 5 minutes
-	recent := now.Add(-spikeLasts - 90*time.Second).Unix()
+	recent := latest - int64((spikeLasts + 90*time.Second).Seconds())
 	current := map[string][]dto.Spike{}
 
 	for _, kind := range spikeKinds {
