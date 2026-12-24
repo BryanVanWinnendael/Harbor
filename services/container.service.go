@@ -15,7 +15,6 @@ import (
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/filters"
-	"github.com/docker/docker/api/types/network"
 	"github.com/docker/docker/api/types/strslice"
 	"github.com/docker/docker/pkg/stdcopy"
 
@@ -135,56 +134,6 @@ func (cs *ContainerServices) StopContainer(id string) error {
 
 func (cs *ContainerServices) StartContainer(id string) error {
 	err := cs.cli.ContainerStart(context.Background(), id, container.StartOptions{})
-	if err != nil {
-		return err
-	}
-
-	return nil
-}
-
-func (cs *ContainerServices) RecreateContainer(id string) error {
-	containerJSON, err := cs.cli.ContainerInspect(context.Background(), id)
-	if err != nil {
-		return err
-	}
-	err = cs.StopContainer(id)
-	if err != nil {
-		return err
-	}
-
-	removeOptions := container.RemoveOptions{
-		RemoveVolumes: true,
-		Force:         true,
-	}
-
-	err = cs.cli.ContainerRemove(context.Background(), id, removeOptions)
-	if err != nil {
-		return err
-	}
-
-	config := container.Config{
-		Image:        containerJSON.Config.Image,
-		Env:          containerJSON.Config.Env,
-		Cmd:          containerJSON.Config.Cmd,
-		ExposedPorts: containerJSON.Config.ExposedPorts,
-		Labels:       containerJSON.Config.Labels,
-	}
-
-	hostConfig := container.HostConfig{
-		Binds:        containerJSON.HostConfig.Binds,
-		PortBindings: containerJSON.HostConfig.PortBindings,
-	}
-
-	networkingConfig := network.NetworkingConfig{
-		EndpointsConfig: containerJSON.NetworkSettings.Networks,
-	}
-
-	newContainer, err := cs.cli.ContainerCreate(context.Background(), &config, &hostConfig, &networkingConfig, nil, containerJSON.Name)
-	if err != nil {
-		return err
-	}
-
-	err = cs.cli.ContainerStart(context.Background(), newContainer.ID, container.StartOptions{})
 	if err != nil {
 		return err
 	}
