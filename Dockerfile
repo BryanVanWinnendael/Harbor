@@ -12,10 +12,8 @@ RUN go mod download
 
 COPY . .
 
-RUN go install github.com/a-h/templ/cmd/templ@latest
-
-# Generate templ files
-RUN templ generate
+# Generate templ files, with the version from go.mod
+RUN go tool templ generate
 
 # Install Tailwind CSS CLI
 RUN curl -sL \
