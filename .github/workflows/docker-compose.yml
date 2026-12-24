@@ -10,7 +10,7 @@ on:
 
 jobs:
   compose-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm # the image is ARM only
 
     steps:
       - name: Checkout repository
@@ -22,11 +22,15 @@ jobs:
           SECRET_KEY="test_secret_key"
           EOF
 
-      - name: Build services
-        run: docker compose build
+      # Compose uses this image instead of downloading the last release
+      - name: Build the image from this code
+        run: docker build -t ghcr.io/bryanvanwinnendael/harbor:latest .
 
       - name: Start services
         run: docker compose up -d
+
+      - name: Check that the login page opens
+        run: curl -sS --fail --retry 10 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8004/login
 
       - name: Show running containers
         run: docker compose ps
