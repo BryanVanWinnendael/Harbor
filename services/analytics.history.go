@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/BryanVanWinnendael/Harbor/dto"
@@ -109,19 +110,28 @@ func (is *AnalyticsServices) history(measurements string, period dto.Period, arg
 	return h, rows.Err()
 }
 
+// spikeKinds has the least a value must be above the average to count as a spike.
+var spikeKinds = []struct {
+	name, column string
+	minimum      int
+}{
+	{"CPU", "cpu", 15},
+	{"Memory", "memory", 10},
+	{"Network", "network", 1_000_000},
+	{"Disk", "disk", 5_000_000},
+}
+
 // GetSpikes finds, for each container, the moment it used far more than its average in the period. The biggest come first.
 func (is *AnalyticsServices) GetSpikes(period dto.Period) ([]dto.Spike, error) {
-	// A spike is at least twice the average, and enough above it to matter.
 	// SQLite takes time from the row that has the MAX
-	const spikes = `SELECT '%s' AS kind, container, time, MAX(%s) AS highest, AVG(%[2]s) AS average FROM usage_history
-		WHERE time BETWEEN ?1 AND ?2 GROUP BY container HAVING highest >= 2 * average AND highest - average >= %d`
+	parts := []string{}
+	for _, kind := range spikeKinds {
+		parts = append(parts, fmt.Sprintf(`SELECT '%s' AS kind, container, time, MAX(%s) AS highest, AVG(%[2]s) AS average FROM usage_history
+			WHERE time BETWEEN ?1 AND ?2 GROUP BY container HAVING highest >= 2 * average AND highest - average >= %d`, kind.name, kind.column, kind.minimum))
+	}
 
-	rows, err := is.store.Db.Query(fmt.Sprintf("SELECT * FROM (%s UNION ALL %s UNION ALL %s UNION ALL %s) ORDER BY highest / MAX(average, 0.01) DESC LIMIT 8",
-		fmt.Sprintf(spikes, "CPU", "cpu", 15),
-		fmt.Sprintf(spikes, "Memory", "memory", 10),
-		fmt.Sprintf(spikes, "Network", "network", 1_000_000),
-		fmt.Sprintf(spikes, "Disk", "disk", 5_000_000),
-	), period.From.Unix(), period.To.Unix())
+	rows, err := is.store.Db.Query("SELECT * FROM ("+strings.Join(parts, " UNION ALL ")+") ORDER BY highest / MAX(average, 0.01) DESC LIMIT 8",
+		period.From.Unix(), period.To.Unix())
 	if err != nil {
 		return nil, err
 	}

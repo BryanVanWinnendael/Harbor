@@ -33,8 +33,8 @@ type AlertServices struct {
 }
 
 func (as *AlertServices) GetSettings() (s dto.AlertSettings, err error) {
-	err = as.store.Db.QueryRow(`SELECT enabled, recipient, host, port, username, password FROM alert_settings`).
-		Scan(&s.Enabled, &s.Recipient, &s.Host, &s.Port, &s.Username, &s.Password)
+	err = as.store.Db.QueryRow(`SELECT enabled, spikes, recipient, host, port, username, password FROM alert_settings`).
+		Scan(&s.Enabled, &s.Spikes, &s.Recipient, &s.Host, &s.Port, &s.Username, &s.Password)
 	return s, err
 }
 
@@ -57,8 +57,8 @@ func (as *AlertServices) SaveSettings(s dto.AlertSettings) error {
 		s.Password = old.Password
 	}
 
-	_, err = as.store.Db.Exec(`UPDATE alert_settings SET enabled = ?, recipient = ?, host = ?, port = ?, username = ?, password = ?`,
-		s.Enabled, s.Recipient, s.Host, s.Port, s.Username, s.Password)
+	_, err = as.store.Db.Exec(`UPDATE alert_settings SET enabled = ?, spikes = ?, recipient = ?, host = ?, port = ?, username = ?, password = ?`,
+		s.Enabled, s.Spikes, s.Recipient, s.Host, s.Port, s.Username, s.Password)
 	return err
 }
 

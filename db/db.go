@@ -94,8 +94,13 @@ func createMigrations(db *sql.DB) error {
 	}
 
 	// Added later, so databases from before need them too
-	for _, column := range []string{"memory_bytes", "network", "disk"} {
-		_, err = db.Exec(`ALTER TABLE usage_history ADD COLUMN ` + column + ` REAL`)
+	for _, column := range []string{
+		"usage_history ADD COLUMN memory_bytes REAL",
+		"usage_history ADD COLUMN network REAL",
+		"usage_history ADD COLUMN disk REAL",
+		"alert_settings ADD COLUMN spikes BOOLEAN NOT NULL DEFAULT FALSE",
+	} {
+		_, err = db.Exec("ALTER TABLE " + column)
 		if err != nil && !strings.Contains(err.Error(), "duplicate column name") {
 			return err
 		}

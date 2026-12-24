@@ -17,6 +17,14 @@ templ AlertHome(settings dto.AlertSettings) {
 					When a container crashes, runs out of memory or turns unhealthy. Stopping one yourself sends nothing, and each container sends at most one email per 15 minutes.
 				</span>
 			</label>
+			<label class="flex items-start gap-2.5 text-xs text-muted">
+				<input type="checkbox" name="spikes" checked?={ settings.Spikes } class="checkbox mt-0.5"/>
+				<span>
+					<span class="text-[13px] font-semibold text-ink">Also for spikes</span>
+					<br/>
+					When a container uses at least twice its normal CPU, memory, network or disk for 5 minutes. One email per spike, and none in a container's first 3 hours. Needs email alerts to be on.
+				</span>
+			</label>
 			<label class="field">
 				Send to
 				<input type="email" name="recipient" value={ settings.Recipient } autocomplete="email" placeholder="you@example.com" class="input"/>

@@ -44,6 +44,7 @@ func (ah *AlertHandler) getAlerts(c echo.Context) error {
 func (ah *AlertHandler) saveAlerts(c echo.Context) error {
 	err := ah.AlertServices.SaveSettings(dto.AlertSettings{
 		Enabled:   c.FormValue("enabled") != "",
+		Spikes:    c.FormValue("spikes") != "",
 		Recipient: strings.TrimSpace(c.FormValue("recipient")),
 		Host:      strings.TrimSpace(c.FormValue("host")),
 		Port:      strings.TrimSpace(c.FormValue("port")),

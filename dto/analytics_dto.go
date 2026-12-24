@@ -1,5 +1,11 @@
 package dto
 
+import (
+	"fmt"
+
+	"github.com/docker/go-units"
+)
+
 type UsageDTO struct {
 	Images       []interface{} `json:"images"`
 	Containers   []interface{} `json:"containers"`
@@ -69,4 +75,12 @@ type Spike struct {
 	Time      int64
 	Highest   float64
 	Average   float64
+}
+
+// Amount writes a value of this kind the way people read it.
+func (s Spike) Amount(value float64) string {
+	if s.Kind == "CPU" || s.Kind == "Memory" {
+		return fmt.Sprintf("%.0f%%", value)
+	}
+	return units.HumanSize(value) + "/s"
 }

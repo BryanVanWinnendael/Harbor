@@ -5,7 +5,6 @@ import (
 
 	"github.com/BryanVanWinnendael/Harbor/dto"
 	"github.com/BryanVanWinnendael/Harbor/views/ui"
-	"github.com/docker/go-units"
 )
 
 templ AnalyticsHistory(history *dto.UsageHistory, spikes []dto.Spike) {
@@ -27,8 +26,8 @@ templ AnalyticsHistory(history *dto.UsageHistory, spikes []dto.Spike) {
 						<span class="font-semibold truncate">{ s.Container }</span>
 						<span class="ml-auto tabular-nums">
 							{ s.Kind }
-							<span class="font-semibold text-warn">{ amount(s.Kind, s.Highest) }</span>
-							<span class="text-xs text-muted">average { amount(s.Kind, s.Average) }</span>
+							<span class="font-semibold text-warn">{ s.Amount(s.Highest) }</span>
+							<span class="text-xs text-muted">average { s.Amount(s.Average) }</span>
 						</span>
 					</a>
 				</li>
@@ -40,11 +39,4 @@ templ AnalyticsHistory(history *dto.UsageHistory, spikes []dto.Spike) {
 // spikeURL opens the container at 15 minutes before and after the spike.
 func spikeURL(s dto.Spike) string {
 	return fmt.Sprintf("/containers/%s?range=custom&from=%d&to=%d", s.Container, s.Time-15*60, s.Time+15*60)
-}
-
-func amount(kind string, value float64) string {
-	if kind == "CPU" || kind == "Memory" {
-		return fmt.Sprintf("%.0f%%", value)
-	}
-	return units.HumanSize(value) + "/s"
 }

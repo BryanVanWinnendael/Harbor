@@ -68,6 +68,7 @@ func main() {
 	sh := handlers.NewStorageHandler(services.NewStorageServices(cli))
 
 	go als.Watch()
+	go als.WatchSpikes()
 	go as.RecordHistory()
 
 	handlers.SetupRoutes(e, ah, ch, ih, anh, ceh, alh, aph, sh)
