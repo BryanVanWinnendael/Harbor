@@ -6,7 +6,7 @@ import (
 )
 
 templ AlertHome(settings dto.AlertSettings) {
-	@ui.PageHeader("alerts", "Alerts", "Get an email when a container needs attention")
+	@ui.PageHeader("", "alerts", "Alerts", "Get an email when a container needs attention")
 	<div class="page">
 		<form action="/alerts" method="post" class="card p-5 w-full max-w-xl flex flex-col gap-4">
 			<label class="flex items-start gap-2.5 text-xs text-muted">

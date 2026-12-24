@@ -6,7 +6,7 @@ import (
 )
 
 templ ImageHome(images []image.Summary) {
-	@ui.PageHeader("images", "Images", "Ready to run on this host") {
+	@ui.PageHeader("", "images", "Images", "Ready to run on this host") {
 		@ui.Search("Search images")
 		@ImagePull()
 	}

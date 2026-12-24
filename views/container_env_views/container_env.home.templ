@@ -6,7 +6,7 @@ import (
 )
 
 templ ContainerEnvHome(environments []*dto.ContainerEnvironment) {
-	@ui.PageHeader("environment", "Environment", "Variables set in each container") {
+	@ui.PageHeader("", "environment", "Environment", "Variables set in each container") {
 		@ui.Search("Search containers or variables")
 	}
 	<div class="page">

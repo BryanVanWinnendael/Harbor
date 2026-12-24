@@ -27,7 +27,7 @@ templ action(containerID, name, label, class string) {
 }
 
 templ Container(container types.ContainerJSON, urls map[string]string, custom *dto.Period) {
-	@ui.PageHeader("containers", strings.TrimPrefix(container.Name, "/"), container.Config.Image) {
+	@ui.PageHeader("/", "containers", strings.TrimPrefix(container.Name, "/"), container.Config.Image) {
 		<div hx-get={ "/containers/" + container.ID + "/status" } hx-trigger="every 5s" class="flex">
 			@ContainerStatus(container.State.Status)
 		</div>

@@ -12,7 +12,7 @@ templ analyticsCard(endpoint, class string) {
 }
 
 templ AnalyticsHome() {
-	@ui.PageHeader("analytics", "Analytics", "What Docker uses on this host") {
+	@ui.PageHeader("", "analytics", "Analytics", "What Docker uses on this host") {
 		@ui.RangePicker([]string{"hour", "day", "week"}, "day", nil)
 	}
 	<div class="page">

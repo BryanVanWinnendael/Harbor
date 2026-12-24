@@ -6,7 +6,7 @@ import (
 )
 
 templ ContainerHome(containers []types.Container) {
-	@ui.PageHeader("containers", "Containers", "Everything on this Docker host") {
+	@ui.PageHeader("", "containers", "Containers", "Everything on this Docker host") {
 		@ui.Search("Search containers")
 		@NewApp()
 	}
