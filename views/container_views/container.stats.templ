@@ -1,23 +1,62 @@
 package container_views
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/BryanVanWinnendael/Harbor/dto"
 )
 
-templ graph(label, value, detail string) {
+// history gives the graph its points as [time, value]; without it the browser collects them live.
+templ graph(label, value, detail string, history *dto.UsageHistory, points []dto.UsagePoint) {
 	<section class="card overflow-hidden flex flex-col">
 		<div class="flex items-baseline justify-between gap-3 p-5 pb-0">
 			<h2>{ label }</h2>
 			<span class="text-xs text-muted">{ detail }</span>
 		</div>
-		<p class="px-5 py-1 text-3xl font-bold tracking-tight tabular-nums">{ value }</p>
-		<svg data-graph={ label } data-value={ strings.TrimSuffix(value, "%") } viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" class="mt-auto w-full h-20 text-accent">
-			<polygon fill="currentColor" fill-opacity="0.15"></polygon>
-			<polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>
+		<div class="flex items-baseline justify-between gap-3 px-5 py-1">
+			<p class="text-3xl font-bold tracking-tight tabular-nums">{ value }</p>
+			<p class="text-xs text-muted tabular-nums"></p>
+		</div>
+		<svg
+			data-graph={ label }
+			data-value={ strings.TrimSuffix(value, "%") }
+			if history != nil {
+				data-from={ fmt.Sprint(history.From) }
+				data-to={ fmt.Sprint(history.To) }
+				data-step={ fmt.Sprint(history.Step) }
+				data-points={ templ.JSONString(pairs(points)) }
+			}
+			viewBox="0 0 100 40"
+			preserveAspectRatio="none"
+			role="img"
+			class="mt-auto w-full h-20 text-accent"
+		>
+			<path fill="currentColor" fill-opacity="0.15"></path>
+			<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+			<path stroke="currentColor" stroke-opacity="0.6" vector-effect="non-scaling-stroke"></path>
 		</svg>
 	</section>
+}
+
+func pairs(points []dto.UsagePoint) [][2]float64 {
+	result := [][2]float64{}
+	for _, p := range points {
+		result = append(result, [2]float64{float64(p.Time), p.Value})
+	}
+	return result
+}
+
+// RangePicker decides how far back the graphs go.
+templ RangePicker() {
+	<div id="range" role="radiogroup" aria-label="Graph range" class="flex sm:ml-auto rounded-[9px] border border-line bg-raised p-[3px]">
+		for _, period := range []string{"live", "hour", "day", "week"} {
+			<label class="grid place-items-center h-[26px] px-2.5 rounded-md text-[11px] font-semibold capitalize text-muted cursor-pointer transition-colors hover:text-ink has-[:checked]:bg-ink/10 has-[:checked]:text-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+				<input type="radio" name="range" value={ period } checked?={ period == "live" } class="sr-only"/>
+				{ period }
+			</label>
+		}
+	</div>
 }
 
 templ stat(label, value string) {
@@ -27,9 +66,14 @@ templ stat(label, value string) {
 	</div>
 }
 
-templ ContainerStats(stats dto.ContainerStats) {
-	@graph("CPU", stats.CPUPercentage, "")
-	@graph("Memory", stats.MemoryUsagePercentage, stats.MemoryUsageMB+" of "+stats.MemoryLimitMB+" MB")
+templ ContainerStats(stats dto.ContainerStats, history *dto.UsageHistory) {
+	if history == nil {
+		@graph("CPU", stats.CPUPercentage, "", nil, nil)
+		@graph("Memory", stats.MemoryUsagePercentage, stats.MemoryUsageMB+" of "+stats.MemoryLimitMB+" MB", nil, nil)
+	} else {
+		@graph("CPU", stats.CPUPercentage, "", history, history.CPU)
+		@graph("Memory", stats.MemoryUsagePercentage, stats.MemoryUsageMB+" of "+stats.MemoryLimitMB+" MB", history, history.Memory)
+	}
 	<dl class="card p-5 flex flex-col justify-between gap-2">
 		@stat("Network received", stats.NetworkRxMB)
 		@stat("Network sent", stats.NetworkTxMB)

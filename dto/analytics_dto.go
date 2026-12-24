@@ -45,3 +45,17 @@ type ContainersDiskUsageDTO struct {
 	TotalReadMB  float64
 	TotalWriteMB float64
 }
+
+// UsageHistory holds averages per Step seconds, oldest first. Times without a point were not measured.
+type UsageHistory struct {
+	From   int64
+	To     int64
+	Step   int64
+	CPU    []UsagePoint
+	Memory []UsagePoint
+}
+
+type UsagePoint struct {
+	Time  int64
+	Value float64
+}

@@ -82,15 +82,54 @@ templ Scripts() {
 				markSelected();
 			});
 
-			// The server sends the current value, the browser keeps the history
+			// Live graphs: the server sends the current value, the browser remembers the last ones.
+			// The other ranges come with all their points. Points are [seconds, value]
 			const series = {};
+			let pointer = null;
 			function drawGraph(svg) {
-				const values = series[svg.dataset.graph] = (series[svg.dataset.graph] || []).concat(+svg.dataset.value).slice(-40);
-				const max = Math.max(...values) * 1.2 || 1;
-				const line = values.map((v, i) => (i + 40 - values.length) / 39 * 100 + "," + (40 - v / max * 40));
-				svg.children[0].setAttribute("points", [parseFloat(line[0]) + ",40", ...line, "100,40"].join(" "));
-				svg.children[1].setAttribute("points", line.join(" "));
+				let { from, to, step, points } = svg.dataset;
+				if (points) points = JSON.parse(points);
+				else {
+					const key = location.pathname + svg.dataset.graph;
+					[to, step] = [Date.now() / 1000, 5];
+					from = to - 200;
+					points = series[key] = (series[key] || []).concat([[to, +svg.dataset.value]]).filter((p) => p[0] >= from);
+				}
+				const peak = Math.max(0, ...points.map((p) => p[1]));
+				const at = (p) => Math.max(0, (p[0] - from) / (to - from) * 100).toFixed(2) + "," + (40 - p[1] / (peak * 1.2 || 1) * 40).toFixed(2);
+				// Nothing was measured in a gap, so don't draw a line through it
+				const parts = [];
+				points.forEach((p, i) => i && p[0] - points[i - 1][0] <= step * 2.5 ? parts.at(-1).push(at(p)) : parts.push([at(p)]));
+				svg.children[0].setAttribute("d", parts.map((p) => "M" + p[0].split(",")[0] + ",40L" + p.join("L") + "L" + p.at(-1).split(",")[0] + ",40Z").join(""));
+				svg.children[1].setAttribute("d", parts.map((p) => "M" + p.join("L") + "h.01").join(""));
+				const summary = points.length ? "Peak " + peak.toFixed(1) + "%" : "Nothing measured yet";
+				svg.setAttribute("aria-label", svg.dataset.graph + ". " + summary);
+				svg.graph = { points, from, to, summary };
+				readGraph(svg);
 			}
+			// Shows the point under the pointer, or the peak
+			function readGraph(svg) {
+				const { points, from, to, summary } = svg.graph;
+				const box = svg.getBoundingClientRect();
+				const inside = pointer && points.length && pointer.x >= box.left && pointer.x <= box.right && pointer.y >= box.top && pointer.y <= box.bottom;
+				const x = (p) => (p[0] - from) / (to - from) * 100;
+				let text = summary, line = "";
+				if (inside) {
+					const target = (pointer.x - box.left) / box.width * 100;
+					const p = points.reduce((a, b) => Math.abs(x(b) - target) < Math.abs(x(a) - target) ? b : a);
+					const time = { hour: "2-digit", minute: "2-digit" };
+					if (to - from < 600) time.second = "2-digit";
+					if (to - from > 90000) time.weekday = "short";
+					text = new Date(p[0] * 1000).toLocaleString([], time) + " · " + p[1].toFixed(1) + "%";
+					line = "M" + Math.max(0, x(p)) + ",0V40";
+				}
+				svg.previousElementSibling.lastElementChild.textContent = text;
+				svg.children[2].setAttribute("d", line);
+			}
+			on("pointermove", function (e) {
+				pointer = { x: e.clientX, y: e.clientY };
+				document.querySelectorAll("[data-graph]").forEach((svg) => svg.graph && readGraph(svg));
+			});
 
 			// Only page changes get the browser's page transition, polled updates swap quietly
 			on("htmx:beforeTransition", function (e) {

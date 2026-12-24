@@ -80,6 +80,18 @@ func createMigrations(db *sql.DB) error {
 		return err
 	}
 
+	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS usage_history (
+		time INTEGER NOT NULL,
+		container TEXT NOT NULL,
+		cpu REAL NOT NULL,
+		memory REAL NOT NULL,
+		PRIMARY KEY (container, time)
+	) WITHOUT ROWID;
+	CREATE INDEX IF NOT EXISTS usage_history_time ON usage_history (time);`)
+	if err != nil {
+		return err
+	}
+
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte("admin"), 8)
 	if err != nil {
 		return err

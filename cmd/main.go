@@ -52,11 +52,11 @@ func main() {
 	us := services.NewUserServices(services.User{}, store)
 	cs := services.NewContainerServices(cli)
 	is := services.NewImageServices(cli)
-	as := services.NewAnalyticsServices(cli)
+	as := services.NewAnalyticsServices(cli, store)
 	als := services.NewAlertServices(cli, store)
 	ces := services.NewContainerEnvironmentServices(cli)
 
-	ch := handlers.NewContainerHandler(cs)
+	ch := handlers.NewContainerHandler(cs, as)
 	ih := handlers.NewImageHandler(is)
 	anh := handlers.NewAnalyticsHandler(as)
 	ah := handlers.NewAuthHandler(us)
@@ -65,6 +65,7 @@ func main() {
 	alh := handlers.NewAlertHandler(als)
 
 	go als.Watch()
+	go as.RecordHistory()
 
 	handlers.SetupRoutes(e, ah, ch, ih, anh, ceh, alh)
 

@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 
+	"github.com/BryanVanWinnendael/Harbor/db"
 	"github.com/BryanVanWinnendael/Harbor/dto"
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
@@ -17,14 +19,16 @@ import (
 	"github.com/docker/docker/client"
 )
 
-func NewAnalyticsServices(cli *client.Client) *AnalyticsServices {
+func NewAnalyticsServices(cli *client.Client, store db.Store) *AnalyticsServices {
 	return &AnalyticsServices{
-		cli: cli,
+		cli:   cli,
+		store: store,
 	}
 }
 
 type AnalyticsServices struct {
-	cli *client.Client
+	cli   *client.Client
+	store db.Store
 }
 
 func (is *AnalyticsServices) GetTotalUsage() (dto.UsageDTO, error) {
@@ -117,75 +121,60 @@ func (is *AnalyticsServices) GetTotalUsage() (dto.UsageDTO, error) {
 	return result, nil
 }
 
-func (is *AnalyticsServices) GetContainersCpuUsage() (dto.ContainersCpuUsageDTO, error) {
+type containerUsage struct {
+	name                  string
+	cpu, memory, memoryMB float64
+}
+
+// runningUsage measures every running container at the same time, and leaves out those that stop meanwhile.
+func (is *AnalyticsServices) runningUsage() ([]containerUsage, error) {
 	containers, err := is.cli.ContainerList(context.Background(), container.ListOptions{})
+	if err != nil {
+		return nil, err
+	}
+
+	usages := make([]containerUsage, len(containers))
+	var wg sync.WaitGroup
+	for i, c := range containers {
+		wg.Go(func() {
+			response, err := is.cli.ContainerStats(context.Background(), c.ID, false)
+			if err != nil {
+				return
+			}
+			defer response.Body.Close()
+
+			var stats types.StatsJSON
+			if err := json.NewDecoder(response.Body).Decode(&stats); err != nil {
+				return
+			}
+
+			usage := containerUsage{name: strings.TrimPrefix(c.Names[0], "/")}
+			cpuDelta := float64(stats.CPUStats.CPUUsage.TotalUsage) - float64(stats.PreCPUStats.CPUUsage.TotalUsage)
+			systemDelta := float64(stats.CPUStats.SystemUsage) - float64(stats.PreCPUStats.SystemUsage)
+			if systemDelta > 0 && cpuDelta > 0 {
+				usage.cpu = cpuDelta / systemDelta * float64(stats.CPUStats.OnlineCPUs) * 100
+			}
+			usage.memoryMB = float64(stats.MemoryStats.Usage) / 1024 / 1024
+			if stats.MemoryStats.Limit > 0 {
+				usage.memory = float64(stats.MemoryStats.Usage) / float64(stats.MemoryStats.Limit) * 100
+			}
+			usages[i] = usage
+		})
+	}
+	wg.Wait()
+
+	return slices.DeleteFunc(usages, func(u containerUsage) bool { return u.name == "" }), nil
+}
+
+func (is *AnalyticsServices) GetContainersCpuUsage() (dto.ContainersCpuUsageDTO, error) {
+	running, err := is.runningUsage()
 	if err != nil {
 		return dto.ContainersCpuUsageDTO{}, err
 	}
 
-	type usageResult struct {
-		containerCpuUsage dto.ContainerCpuUsageDTO
-		err               error
-	}
-
-	// Create channels to collect results
-	results := make(chan usageResult, len(containers))
-
-	// Use a sync.WaitGroup to wait for all goroutines to finish
-	var wg sync.WaitGroup
-
-	for _, container := range containers {
-		wg.Add(1)
-		go func(container types.Container) {
-			defer wg.Done()
-
-			statsResponse, err := is.cli.ContainerStats(context.Background(), container.ID, false)
-			if err != nil {
-				results <- usageResult{dto.ContainerCpuUsageDTO{}, err}
-				return
-			}
-			defer statsResponse.Body.Close()
-
-			var stats *types.StatsJSON
-			dec := json.NewDecoder(statsResponse.Body)
-			if err := dec.Decode(&stats); err != nil {
-				results <- usageResult{dto.ContainerCpuUsageDTO{}, err}
-				return
-			}
-
-			cpuDelta := float64(stats.CPUStats.CPUUsage.TotalUsage) - float64(stats.PreCPUStats.CPUUsage.TotalUsage)
-			systemDelta := float64(stats.CPUStats.SystemUsage) - float64(stats.PreCPUStats.SystemUsage)
-			numberOfCores := float64(stats.CPUStats.OnlineCPUs)
-
-			cpuPercentage := 0.0
-			if systemDelta > 0 && cpuDelta > 0 {
-				cpuPercentage = (cpuDelta / systemDelta) * numberOfCores * 100.0
-			}
-
-			results <- usageResult{
-				containerCpuUsage: dto.ContainerCpuUsageDTO{
-					ContainerName: container.Names[0],
-					CpuUsage:      cpuPercentage,
-				},
-				err: nil,
-			}
-		}(container)
-	}
-
-	// Close the results channel when all goroutines are done
-	go func() {
-		wg.Wait()
-		close(results)
-	}()
-
-	var usages []dto.ContainerCpuUsageDTO
-
-	for result := range results {
-		if result.err != nil {
-			return dto.ContainersCpuUsageDTO{}, result.err
-		}
-
-		usages = append(usages, result.containerCpuUsage)
+	usages := []dto.ContainerCpuUsageDTO{}
+	for _, u := range running {
+		usages = append(usages, dto.ContainerCpuUsageDTO{ContainerName: u.name, CpuUsage: u.cpu})
 	}
 
 	sort.Slice(usages, func(i, j int) bool {
@@ -196,70 +185,14 @@ func (is *AnalyticsServices) GetContainersCpuUsage() (dto.ContainersCpuUsageDTO,
 }
 
 func (is *AnalyticsServices) GetContainersMemoryUsage() (dto.ContainersMemoryUsageDTO, error) {
-	containers, err := is.cli.ContainerList(context.Background(), container.ListOptions{})
+	running, err := is.runningUsage()
 	if err != nil {
 		return dto.ContainersMemoryUsageDTO{}, err
 	}
 
-	type usageResult struct {
-		containerMemoryUsage dto.ContainerMemoryUsageDTO
-		err                  error
-	}
-
-	results := make(chan usageResult, len(containers))
-	var wg sync.WaitGroup
-
-	for _, container := range containers {
-		wg.Add(1)
-		go func(container types.Container) {
-			defer wg.Done()
-
-			statsResponse, err := is.cli.ContainerStats(context.Background(), container.ID, false)
-			if err != nil {
-				results <- usageResult{dto.ContainerMemoryUsageDTO{}, err}
-				return
-			}
-			defer statsResponse.Body.Close()
-
-			var stats *types.StatsJSON
-			dec := json.NewDecoder(statsResponse.Body)
-			if err := dec.Decode(&stats); err != nil {
-				results <- usageResult{dto.ContainerMemoryUsageDTO{}, err}
-				return
-			}
-
-			memoryUsageMB := float64(stats.MemoryStats.Usage) / 1024 / 1024
-			memoryLimitMB := float64(stats.MemoryStats.Limit) / 1024 / 1024
-
-			memoryUsagePercentage := 0.0
-			if memoryLimitMB > 0 {
-				memoryUsagePercentage = (memoryUsageMB / memoryLimitMB) * 100
-			}
-
-			results <- usageResult{
-				containerMemoryUsage: dto.ContainerMemoryUsageDTO{
-					ContainerName: container.Names[0],
-					MemoryUsage:   memoryUsagePercentage,
-					MemoryUsageMB: memoryUsageMB,
-				},
-				err: nil,
-			}
-		}(container)
-	}
-
-	go func() {
-		wg.Wait()
-		close(results)
-	}()
-
-	var usages []dto.ContainerMemoryUsageDTO
-
-	for result := range results {
-		if result.err != nil {
-			return dto.ContainersMemoryUsageDTO{}, result.err
-		}
-
-		usages = append(usages, result.containerMemoryUsage)
+	usages := []dto.ContainerMemoryUsageDTO{}
+	for _, u := range running {
+		usages = append(usages, dto.ContainerMemoryUsageDTO{ContainerName: u.name, MemoryUsage: u.memory, MemoryUsageMB: u.memoryMB})
 	}
 
 	sort.Slice(usages, func(i, j int) bool {

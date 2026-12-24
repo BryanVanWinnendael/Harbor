@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/BryanVanWinnendael/Harbor/dto"
 	"github.com/BryanVanWinnendael/Harbor/services"
@@ -38,14 +39,20 @@ type ContainerService interface {
 	PruneAll() error
 }
 
-func NewContainerHandler(cs ContainerService) *ContainerHandler {
+type HistoryService interface {
+	GetHistory(container, period string, now time.Time) (*dto.UsageHistory, error)
+}
+
+func NewContainerHandler(cs ContainerService, hs HistoryService) *ContainerHandler {
 	return &ContainerHandler{
 		ContainerServices: cs,
+		HistoryServices:   hs,
 	}
 }
 
 type ContainerHandler struct {
 	ContainerServices ContainerService
+	HistoryServices   HistoryService
 }
 
 func (cs *ContainerHandler) getContainers(c echo.Context) error {
@@ -323,7 +330,16 @@ func (cs *ContainerHandler) getContainerStats(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get container stats"})
 	}
 
-	return renderView(c, container_views.ContainerStats(*stats))
+	container, err := cs.ContainerServices.GetContainer(id)
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get container stats"})
+	}
+	history, err := cs.HistoryServices.GetHistory(strings.TrimPrefix(container.Name, "/"), c.QueryParam("range"), time.Now())
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get usage history"})
+	}
+
+	return renderView(c, container_views.ContainerStats(*stats, history))
 }
 
 func (cs *ContainerHandler) pruneContainers(c echo.Context) error {
