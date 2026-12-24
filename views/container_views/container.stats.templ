@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/BryanVanWinnendael/Harbor/dto"
+	"github.com/BryanVanWinnendael/Harbor/views/ui"
 )
 
 // history gives the graph its points as [time, value]; without it the browser collects them live.
@@ -56,7 +57,26 @@ templ RangePicker() {
 				{ period }
 			</label>
 		}
+		<input type="radio" name="range" value="custom" disabled class="peer sr-only"/>
+		<button type="button" data-dialog-target="dialog-period" class="h-[26px] px-2.5 rounded-md text-[11px] font-semibold text-muted transition-colors hover:text-ink peer-checked:bg-ink/10 peer-checked:text-ink">Custom</button>
+		<input type="hidden" name="from"/>
+		<input type="hidden" name="to"/>
 	</div>
+	@ui.Dialog("dialog-period", "Choose a time", "Shows the graphs and logs of exactly this period.", "") {
+		<form id="period-form" hx-boost="false" class="flex flex-col gap-4">
+			<label class="field">
+				From
+				<input type="datetime-local" name="start" required class="input"/>
+			</label>
+			<label class="field">
+				To (optional)
+				<input type="datetime-local" name="end" class="input"/>
+				<span class="font-normal">Leave empty to see one hour, starting at the time above.</span>
+			</label>
+			<p class="text-xs text-muted">Graphs go back 7 days. Logs go back as far as Docker kept them.</p>
+			<button type="submit" class="btn btn-primary w-full">Show</button>
+		</form>
+	}
 }
 
 templ stat(label, value string) {

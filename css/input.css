@@ -320,7 +320,8 @@ details[open]::details-content {
 
 /* Another time was chosen and its graphs are not there yet */
 [data-switching] [data-graph],
-.page:has([data-switching]) #range label:has(:checked) {
+.page:has([data-switching]) #range label:has(:checked),
+.page:has([data-switching]) #range :checked + button {
   animation: pulse 1.2s ease-in-out infinite;
 }
 

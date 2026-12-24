@@ -163,7 +163,7 @@ templ Scripts() {
 				points.forEach((p, i) => i && p[0] - points[i - 1][0] <= step * 2.5 ? parts.at(-1).push(at(p)) : parts.push([at(p)]));
 				svg.children[0].setAttribute("d", parts.map((p) => "M" + p[0].split(",")[0] + ",40L" + p.join("L") + "L" + p.at(-1).split(",")[0] + ",40Z").join(""));
 				svg.children[1].setAttribute("d", parts.map((p) => "M" + p.join("L") + "h.01").join(""));
-				const summary = points.length ? "Peak " + peak.toFixed(1) + "%" : "Nothing measured yet";
+				const summary = points.length ? "Peak " + peak.toFixed(1) + "%" : "Nothing measured";
 				svg.setAttribute("aria-label", svg.dataset.graph + ". " + summary);
 				svg.graph = { points, from, to, summary };
 				readGraph(svg);
@@ -265,7 +265,8 @@ templ Scripts() {
 				while (!stop.signal.aborted) {
 					pre.replaceChildren();
 					pre.dataset.state = "loading";
-					await readLines(pre.dataset.logs + query, { signal: stop.signal }, (lines) => addLogs(pre, lines), () => { pre.dataset.state = "ready"; }).catch(() => {});
+					const ended = await readLines(pre.dataset.logs + query, { signal: stop.signal }, (lines) => addLogs(pre, lines), () => { pre.dataset.state = "ready"; }).then(() => true, () => false);
+					if (ended && query.includes("range=custom")) return; // a period in the past is complete
 					await new Promise((retry) => setTimeout(retry, 3000));
 				}
 			}
@@ -276,6 +277,28 @@ templ Scripts() {
 				stats.setAttribute("data-switching", "");
 				stats.querySelectorAll("[data-graph]").forEach((svg) => { svg.previousElementSibling.lastElementChild.textContent = "Loading…"; });
 				streamLogs();
+			});
+			// A period chosen by hand becomes the "custom" choice of the picker, in the browser's time zone
+			on("input", (e) => { if (e.target.closest("#period-form")) e.target.form.elements.end.setCustomValidity(""); });
+			on("submit", function (e) {
+				const form = e.target;
+				if (form.id !== "period-form") return;
+				e.preventDefault();
+				const { start, end } = form.elements;
+				const from = new Date(start.value);
+				const to = end.value ? new Date(end.value) : new Date(from.getTime() + 3600 * 1000);
+				if (to <= from) {
+					end.setCustomValidity("The end has to be after the start");
+					return end.reportValidity();
+				}
+				const [range, choice] = [document.getElementById("range"), document.querySelector("#range [value=custom]")];
+				range.querySelector("[name=from]").value = from / 1000;
+				range.querySelector("[name=to]").value = to / 1000;
+				range.querySelector("button").textContent = new Intl.DateTimeFormat([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).formatRange(from, to);
+				form.closest("dialog").close();
+				choice.disabled = false;
+				choice.checked = true;
+				choice.dispatchEvent(new Event("change", { bubbles: true }));
 			});
 			const logTime = new Intl.DateTimeFormat([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 			function addLogs(pre, lines) {

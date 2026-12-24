@@ -2,10 +2,12 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -172,13 +174,23 @@ func (cs *ContainerHandler) getContainerStatus(c echo.Context) error {
 }
 
 // getPeriod is the time chosen above the graphs, or nil for live.
-func getPeriod(c echo.Context) *dto.Period {
-	now := time.Now()
-	length, ok := map[string]time.Duration{"hour": time.Hour, "day": 24 * time.Hour, "week": 7 * 24 * time.Hour}[c.QueryParam("range")]
-	if !ok {
-		return nil
+func getPeriod(c echo.Context, now time.Time) (*dto.Period, error) {
+	switch c.QueryParam("range") {
+	case "hour":
+		return &dto.Period{From: now.Add(-time.Hour), To: now, Follow: true}, nil
+	case "day":
+		return &dto.Period{From: now.AddDate(0, 0, -1), To: now, Follow: true}, nil
+	case "week":
+		return &dto.Period{From: now.AddDate(0, 0, -7), To: now, Follow: true}, nil
+	case "custom":
+		from, fromErr := strconv.ParseInt(c.QueryParam("from"), 10, 64)
+		to, toErr := strconv.ParseInt(c.QueryParam("to"), 10, 64)
+		if fromErr != nil || toErr != nil || from >= to {
+			return nil, errors.New("Choose a start that is before the end")
+		}
+		return &dto.Period{From: time.Unix(from, 0), To: time.Unix(to, 0), Follow: to > now.Unix()}, nil
 	}
-	return &dto.Period{From: now.Add(-length), To: now, Follow: true}
+	return nil, nil
 }
 
 func (cs *ContainerHandler) getContainerLogs(c echo.Context) error {
@@ -197,9 +209,14 @@ func (cs *ContainerHandler) downloadContainerLogs(c echo.Context) error {
 }
 
 func (cs *ContainerHandler) sendLogs(c echo.Context, send func(context.Context, string, *dto.Period, io.Writer) error) error {
+	period, err := getPeriod(c, time.Now())
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
+	}
+
 	ctx := c.Request().Context()
 
-	err := send(ctx, c.Param("id"), getPeriod(c), newTextStream(c))
+	err = send(ctx, c.Param("id"), period, newTextStream(c))
 	if err == nil || ctx.Err() != nil {
 		return nil
 	}
@@ -342,7 +359,11 @@ func (cs *ContainerHandler) getContainerStats(c echo.Context) error {
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get container stats"})
 	}
-	history, err := cs.HistoryServices.GetHistory(strings.TrimPrefix(container.Name, "/"), getPeriod(c))
+	period, err := getPeriod(c, time.Now())
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": err.Error()})
+	}
+	history, err := cs.HistoryServices.GetHistory(strings.TrimPrefix(container.Name, "/"), period)
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get usage history"})
 	}
