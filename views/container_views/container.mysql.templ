@@ -30,6 +30,10 @@ templ ContainerMysql() {
 				Port
 				<input autocomplete="off" value="3306" class="input" type="text" name="hostPort" required/>
 			</label>
+			<label class="flex items-start gap-2.5 text-xs text-muted">
+				<input type="checkbox" name="public" class="checkbox mt-0.5"/>
+				<span><span class="font-medium text-ink">Allow other devices to connect</span><br/>Off means only programs on the Docker host can reach the port.</span>
+			</label>
 			<button type="submit" class="btn btn-primary w-full">Create database</button>
 		</form>
 	}

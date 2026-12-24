@@ -24,7 +24,7 @@ type ContainerService interface {
 	StartContainer(id string) error
 	RecreateContainer(id string) error
 	RemoveContainer(id string) error
-	SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort string) error
+	SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort string, public bool) error
 	ExecCommandInContainer(id, cmd string) (string, string, error)
 	GetContainerStats(containerID string) (*dto.ContainerStats, error)
 	PruneContainers() (string, error)
@@ -231,7 +231,7 @@ func (cs *ContainerHandler) setupMySQLContainer(c echo.Context) error {
 	databaseName := c.FormValue("databaseName")
 	hostPort := c.FormValue("hostPort")
 
-	err := cs.ContainerServices.SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort)
+	err := cs.ContainerServices.SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort, c.FormValue("public") != "")
 	if err != nil {
 		setFlashmessages(c, "error", "Failed to setup MySQL container")
 		return c.Redirect(http.StatusSeeOther, "/")

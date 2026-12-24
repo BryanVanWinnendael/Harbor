@@ -125,7 +125,12 @@ func (cs *ContainerServices) RemoveContainer(id string) error {
 	return nil
 }
 
-func (cs *ContainerServices) SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort string) error {
+func (cs *ContainerServices) SetupMySQLContainer(containerName, rootPassword, databaseName, hostPort string, public bool) error {
+	hostIP := "127.0.0.1"
+	if public {
+		hostIP = "0.0.0.0"
+	}
+
 	imageName := "mysql:latest"
 	if err := pullImage(cs.cli, imageName); err != nil {
 		return fmt.Errorf("error pulling image: %w", err)
@@ -146,7 +151,7 @@ func (cs *ContainerServices) SetupMySQLContainer(containerName, rootPassword, da
 		PortBindings: map[nat.Port][]nat.PortBinding{
 			"3306/tcp": {
 				{
-					HostIP:   "0.0.0.0",
+					HostIP:   hostIP,
 					HostPort: hostPort,
 				},
 			},
