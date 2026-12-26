@@ -22,6 +22,7 @@ A dashboard for the Docker containers on your own server, in light, dark or blac
 - A week of CPU, memory, network and disk history, also for the time you were asleep
 - Which containers used the most at the peak, or at any moment you point at
 - The biggest spikes, each with a link to the graphs and logs of that moment
+- What may have caused a spike: the busiest endpoints, response times, errors and programs
 
 ![Analytics](docs/screenshots/analytics.webp)
 

@@ -212,7 +212,7 @@ templ Scripts() {
 				if (list.point === point) return;
 				list.point = point;
 				const [, , total, at, containers] = point;
-				const rows = (containers || []).map((c) => [c.name, c.value, "/containers/" + c.name + "?range=custom&from=" + (at - 900) + "&to=" + (at + 900)]);
+				const rows = (containers || []).map((c) => [c.name, c.value, "/containers/" + c.name + "?range=custom&from=" + (at - 900) + "&to=" + (at + 900) + "&at=" + at]);
 				const others = total - rows.reduce((sum, row) => sum + row[1], 0);
 				if (others > total / 1000) rows.push(["All others", others]);
 				list.replaceChildren(...rows.map(([name, value, href]) => {

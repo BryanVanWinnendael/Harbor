@@ -23,6 +23,8 @@ func (is *AnalyticsServices) RecordHistory() {
 			continue // Docker is unreachable, which leaves a gap
 		}
 
+		is.addProcesses(usages)
+
 		now, current := time.Now(), map[string]containerUsage{}
 		for i, u := range usages {
 			current[u.name] = u
@@ -50,6 +52,7 @@ func (u containerUsage) since(old containerUsage, seconds float64) containerUsag
 	network, disk := average(u.networkBytes, old.networkBytes), average(u.diskBytes, old.diskBytes)
 	u.cpu = average(u.cpuSeconds, old.cpuSeconds) * 100
 	u.network, u.disk = &network, &disk
+	u.programs = programsSince(u.processes, old.processes, seconds)
 	return u
 }
 
@@ -65,9 +68,16 @@ func (is *AnalyticsServices) saveHistory(usages []containerUsage, now time.Time)
 			now.Unix(), u.name, u.cpu, u.memory, u.memoryMB*1024*1024, u.network, u.disk); err != nil {
 			return err
 		}
+		for _, p := range u.programs {
+			if _, err := tx.Exec(`INSERT OR REPLACE INTO program_usage (time, container, name, cpu) VALUES (?, ?, ?, ?)`, now.Unix(), u.name, p.Name, p.CPU); err != nil {
+				return err
+			}
+		}
 	}
-	if _, err := tx.Exec(`DELETE FROM usage_history WHERE time < ?`, now.Add(-historyKept).Unix()); err != nil {
-		return err
+	for _, table := range []string{"usage_history", "program_usage"} {
+		if _, err := tx.Exec("DELETE FROM "+table+" WHERE time < ?", now.Add(-historyKept).Unix()); err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }

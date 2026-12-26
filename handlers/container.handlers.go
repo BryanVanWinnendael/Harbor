@@ -28,6 +28,7 @@ type ContainerService interface {
 	UnpauseContainer(id string) error
 	StreamContainerLogs(ctx context.Context, id string, period *dto.Period, w io.Writer) error
 	DownloadContainerLogs(ctx context.Context, id string, period *dto.Period, w io.Writer) error
+	AddRequests(ctx context.Context, id string, cause *dto.Cause) error
 	StopContainer(id string) error
 	StartContainer(id string) error
 	RecreateContainer(id string) error
@@ -43,6 +44,7 @@ type ContainerService interface {
 
 type HistoryService interface {
 	GetHistory(container string, period *dto.Period) (*dto.UsageHistory, error)
+	GetCause(container string, at time.Time) (*dto.Cause, error)
 }
 
 func NewContainerHandler(cs ContainerService, hs HistoryService) *ContainerHandler {
@@ -164,7 +166,7 @@ func (cs *ContainerHandler) getContainer(c echo.Context) error {
 		isError,
 		getFlashmessages(c, "error"),
 		getFlashmessages(c, "success"),
-		container_views.Container(container, publishedURLs(container, c.Request().Host), custom),
+		container_views.Container(container, publishedURLs(container, c.Request().Host), custom, c.QueryParam("at")),
 	))
 }
 
@@ -177,6 +179,26 @@ func (cs *ContainerHandler) getContainerStatus(c echo.Context) error {
 	}
 
 	return renderView(c, container_views.ContainerStatus(container.State.Status))
+}
+
+// getContainerCause shows what may have caused a spike.
+func (cs *ContainerHandler) getContainerCause(c echo.Context) error {
+	at, err := strconv.ParseInt(c.QueryParam("at"), 10, 64)
+	if err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "Choose a time"})
+	}
+	container, err := cs.ContainerServices.GetContainer(c.Param("id"))
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to get container"})
+	}
+	cause, err := cs.HistoryServices.GetCause(strings.TrimPrefix(container.Name, "/"), time.Unix(at, 0))
+	if err == nil {
+		err = cs.ContainerServices.AddRequests(c.Request().Context(), container.ID, cause)
+	}
+	if err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Failed to find out what happened"})
+	}
+	return renderView(c, container_views.ContainerCause(cause))
 }
 
 // getPeriod is the time chosen above the graphs, or nil for live.

@@ -34,6 +34,7 @@ func SetupRoutes(e *echo.Echo, ah *AuthHandler, ch *ContainerHandler, ih *ImageH
 	protectedGroup.POST("containers/:id/recreate", ch.recreateContainer)
 	protectedGroup.DELETE("containers/:id/remove", ch.removeContainer)
 	protectedGroup.GET("containers/:id/stats", ch.getContainerStats)
+	protectedGroup.GET("containers/:id/cause", ch.getContainerCause)
 	protectedGroup.POST("containers/:id/exec", ch.execCommandInContainer)
 
 	protectedGroup.POST("apps/create", aph.createApp)

@@ -126,6 +126,8 @@ type containerUsage struct {
 	cpu, memory, memoryMB               float64
 	cpuSeconds, networkBytes, diskBytes float64  // totals since the container started
 	network, disk                       *float64 // bytes per second, once there are two measurements
+	processes                           map[string]process
+	programs                            []dto.ProgramUsage
 }
 
 // runningUsage measures every running container at the same time, and leaves out those that stop meanwhile.

@@ -2,6 +2,7 @@ package container_views
 
 import (
 	"maps"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -26,7 +27,7 @@ templ action(containerID, name, label, class string) {
 	</button>
 }
 
-templ Container(container types.ContainerJSON, urls map[string]string, custom *dto.Period) {
+templ Container(container types.ContainerJSON, urls map[string]string, custom *dto.Period, spikeAt string) {
 	@ui.PageHeader("/", "containers", strings.TrimPrefix(container.Name, "/"), container.Config.Image) {
 		<div hx-get={ "/containers/" + container.ID + "/status" } hx-trigger="every 5s" class="flex">
 			@ContainerStatus(container.State.Status)
@@ -55,6 +56,11 @@ templ Container(container types.ContainerJSON, urls map[string]string, custom *d
 		<div hx-get={ "/containers/" + container.ID + "/stats" } hx-include="#range input" hx-trigger="load, every 5s, change from:#range" hx-sync="this:replace" data-stats class="grid gap-3 lg:grid-cols-3 shrink-0 lg:min-h-[12rem]">
 			@ui.Loading()
 		</div>
+		if spikeAt != "" {
+			<section hx-get={ "/containers/" + container.ID + "/cause?at=" + url.QueryEscape(spikeAt) } hx-trigger="load" class="card p-5 shrink-0">
+				@ui.Loading()
+			</section>
+		}
 		<section class="card flex flex-col h-[60vh] md:h-auto md:flex-1 md:min-h-[16rem] overflow-hidden">
 			<div class="flex items-center gap-2 pl-5 pr-3 py-2.5 border-b border-line">
 				<h2 class="mr-auto">Logs</h2>

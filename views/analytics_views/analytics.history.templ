@@ -15,7 +15,7 @@ templ AnalyticsHistory(history *dto.UsageHistory, spikes []dto.Spike) {
 	@ui.Graph("Disk", "", "All containers, read and written", "B/s", history, history.Disk)
 	<section class="card p-5 lg:col-span-2">
 		<h2>Biggest spikes</h2>
-		<p class="mt-1 mb-3 text-xs text-muted">When a container used at least twice its average of this period. Open one to see its graphs and logs around that time.</p>
+		<p class="mt-1 mb-3 text-xs text-muted">When a container used at least twice its average of this period. Open one to see what may have caused it.</p>
 		if len(spikes) == 0 {
 			<p class="text-muted">No spikes in this period.</p>
 		}
@@ -39,5 +39,5 @@ templ AnalyticsHistory(history *dto.UsageHistory, spikes []dto.Spike) {
 
 // spikeURL opens the container at 15 minutes before and after the spike.
 func spikeURL(s dto.Spike) string {
-	return fmt.Sprintf("/containers/%s?range=custom&from=%d&to=%d", s.Container, s.Time-15*60, s.Time+15*60)
+	return fmt.Sprintf("/containers/%s?range=custom&from=%d&to=%d&at=%d", s.Container, s.Time-15*60, s.Time+15*60, s.Time)
 }

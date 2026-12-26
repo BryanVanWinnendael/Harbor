@@ -1,0 +1,109 @@
+package container_views
+
+import (
+	"fmt"
+
+	"github.com/BryanVanWinnendael/Harbor/dto"
+)
+
+templ ContainerCause(c *dto.Cause) {
+	<h2>What happened at <time data-time={ fmt.Sprint(c.Spike.To.Unix()) } class="normal-case"></time></h2>
+	<p class="mt-1.5 font-semibold">{ c.Summary() }</p>
+	<p class="mb-4 text-xs text-muted">What stands out in that minute, compared with 15 to 25 minutes earlier. It's a clue, not proof.</p>
+	<div class="grid gap-x-8 gap-y-5 lg:grid-cols-3">
+		<div class="lg:col-span-2 min-w-0">
+			<h3 class="mb-2 text-xs font-semibold text-muted">Requests</h3>
+			@causeRequests(c.Requests)
+		</div>
+		<div class="flex flex-col gap-5 min-w-0">
+			<div>
+				<h3 class="mb-2 text-xs font-semibold text-muted">Programs using the CPU</h3>
+				if len(c.Programs) == 0 {
+					<p class="text-xs text-muted">Not saved for this moment, or none used much.</p>
+				}
+				for _, p := range c.Programs {
+					<p class="flex justify-between gap-3 text-xs leading-6">
+						<span class="font-mono truncate">{ p.Name }</span>
+						<span class="tabular-nums">{ fmt.Sprintf("%.0f%%", p.CPU) }</span>
+					</p>
+				}
+			</div>
+			if len(c.Usage) > 0 {
+				<div>
+					<h3 class="mb-2 text-xs font-semibold text-muted">Usage</h3>
+					for _, u := range c.Usage {
+						<p class="flex justify-between gap-3 text-xs leading-6">
+							<span>{ u.Kind }</span>
+							<span class="tabular-nums">
+								{ u.Amount(u.Spike) }
+								<span class="text-muted">before { u.Amount(u.Before) }</span>
+							</span>
+						</p>
+					}
+				</div>
+			}
+		</div>
+	</div>
+}
+
+templ causeRequests(r dto.Requests) {
+	if r.TooLarge {
+		<p class="text-xs text-muted">The log of this moment is too large to read here. Download it below.</p>
+	} else if r.Lines == 0 && r.Missing {
+		<p class="text-xs text-muted">Docker no longer has the log of that minute. It only keeps the newest part of a large log.</p>
+	} else if r.Lines == 0 {
+		<p class="text-xs text-muted">Nothing was logged in that minute.</p>
+	} else if len(r.Endpoints) == 0 {
+		<p class="text-xs text-muted">{ fmt.Sprint(r.Lines) } lines were logged, but none look like requests.</p>
+	} else {
+		<div class="overflow-x-auto">
+			<table class="w-full text-xs tabular-nums">
+				<thead class="text-muted">
+					<tr class="[&>th]:pb-1.5 [&>th]:pl-4 [&>th]:font-medium [&>th]:text-right [&>th]:whitespace-nowrap">
+						<th class="!pl-0 !text-left">Endpoint</th>
+						<th>Per minute</th>
+						<th>Before</th>
+						<th>Average time</th>
+						<th>Errors</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, e := range r.Endpoints {
+						<tr class="border-t border-line [&>td]:py-1.5 [&>td]:pl-4 [&>td]:text-right">
+							<td class="!pl-0 !text-left font-mono break-all min-w-[10rem]">{ e.Name }</td>
+							<td class="font-semibold">{ rate(e.PerMinute) }</td>
+							<td class="text-muted">
+								if r.Comparable {
+									{ rate(e.Before) }
+								} else {
+									–
+								}
+							</td>
+							<td>
+								if e.Milliseconds > 0 {
+									{ fmt.Sprintf("%.0f ms", e.Milliseconds) }
+								} else {
+									<span class="text-muted" title="The log doesn't say how long requests take">–</span>
+								}
+							</td>
+							<td class={ templ.KV("text-danger", e.Errors > 0) }>{ fmt.Sprint(e.Errors) }</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+		if r.Missing {
+			<p class="mt-2 text-xs text-warn">Docker already threw away part of this log, so the real numbers are higher.</p>
+		}
+		if r.Address != "" {
+			<p class="mt-2 text-xs text-muted">Most came from <span class="font-mono text-ink">{ r.Address }</span> ({ fmt.Sprintf("%.0f%%", r.AddressShare*100) }).</p>
+		}
+	}
+}
+
+func rate(perMinute float64) string {
+	if perMinute > 0 && perMinute < 10 {
+		return fmt.Sprintf("%.1f", perMinute)
+	}
+	return fmt.Sprintf("%.0f", perMinute)
+}

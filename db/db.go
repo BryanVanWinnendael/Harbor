@@ -88,7 +88,14 @@ func createMigrations(db *sql.DB) error {
 		memory REAL NOT NULL,
 		PRIMARY KEY (container, time)
 	) WITHOUT ROWID;
-	CREATE INDEX IF NOT EXISTS usage_history_time ON usage_history (time);`)
+	CREATE INDEX IF NOT EXISTS usage_history_time ON usage_history (time);
+	CREATE TABLE IF NOT EXISTS program_usage (
+		time INTEGER NOT NULL,
+		container TEXT NOT NULL,
+		name TEXT NOT NULL,
+		cpu REAL NOT NULL,
+		PRIMARY KEY (time, container, name)
+	) WITHOUT ROWID;`)
 	if err != nil {
 		return err
 	}
