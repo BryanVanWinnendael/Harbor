@@ -147,9 +147,10 @@ templ Scripts() {
 			});
 
 			// Live graphs: the server sends the current value, the browser remembers the last ones.
-			// The other ranges come with all their points. Points are [seconds, average, highest]
+			// The other ranges come with all their points. Points are
+			// [seconds, average, highest, when it was the highest, containers that used the most then]
 			const series = {};
-			let pointer = null;
+			let pointer = null, picked = {};
 			function drawGraph(svg) {
 				let { from, to, step, points } = svg.dataset;
 				if (points) points = JSON.parse(points);
@@ -167,9 +168,9 @@ templ Scripts() {
 				points.forEach((p, i) => i && p[0] - points[i - 1][0] <= step * 2.5 ? parts.at(-1).push(p) : parts.push([p]));
 				svg.children[0].setAttribute("d", parts.map((part) => "M" + x(part[0]) + ",40L" + part.map((p) => x(p) + "," + y(p[2])).join("L") + "L" + x(part.at(-1)) + ",40Z").join(""));
 				svg.children[1].setAttribute("d", parts.map((part) => "M" + part.map((p) => x(p) + "," + y(p[1])).join("L") + "h.01").join(""));
-				const summary = points.length ? "Peak " + amount(top[2], svg.dataset.unit) + (svg.dataset.points ? " · " + graphTime(top[0], to - from) : "") : "Nothing measured";
+				const summary = points.length ? "Peak " + amount(top[2], svg.dataset.unit) + (svg.dataset.points ? " · " + graphTime(top[3] || top[0], to - from) : "") : "Nothing measured";
 				svg.setAttribute("aria-label", svg.dataset.graph + ". " + summary);
-				svg.graph = { points, from, to, summary };
+				svg.graph = { points, from, to, summary, top };
 				readGraph(svg);
 			}
 			function graphTime(seconds, length) {
@@ -183,27 +184,60 @@ templ Scripts() {
 				const size = value < 1000 ? 0 : Math.min(4, Math.floor(Math.log10(value) / 3));
 				return (value / 1000 ** size).toFixed(size ? 1 : 0) + " " + ["", "k", "M", "G", "T"][size] + unit;
 			}
-			// Shows the point under the pointer, or the peak
+			// Shows the point under the pointer, or the peak. With a list of containers it stays on the last
+			// point, so that you can move on to the list
 			function readGraph(svg) {
-				const { points, from, to, summary } = svg.graph;
+				const { points, from, to, summary, top } = svg.graph;
+				const list = svg.nextElementSibling;
 				const box = svg.getBoundingClientRect();
 				const inside = pointer && points.length && pointer.x >= box.left && pointer.x <= box.right && pointer.y >= box.top && pointer.y <= box.bottom;
 				const x = (p) => (p[0] - from) / (to - from) * 100;
-				let text = summary, line = "";
+				let text = summary, line = "", p = list && points.find((p) => p[0] === picked[svg.dataset.graph]);
 				if (inside) {
 					const target = (pointer.x - box.left) / box.width * 100;
-					const p = points.reduce((a, b) => Math.abs(x(b) - target) < Math.abs(x(a) - target) ? b : a);
+					p = points.reduce((a, b) => Math.abs(x(b) - target) < Math.abs(x(a) - target) ? b : a);
+					picked[svg.dataset.graph] = p[0];
+				}
+				if (p) {
 					const [average, highest] = [p[1], p[2]].map((value) => amount(value, svg.dataset.unit));
-					text = graphTime(p[0], to - from) + " · " + (average === highest ? average : "average " + average + ", highest " + highest);
+					text = graphTime(p[3] || p[0], to - from) + " · " + (average === highest ? average : "average " + average + ", highest " + highest);
 					line = "M" + Math.max(0, x(p)) + ",0V40";
 				}
 				svg.previousElementSibling.lastElementChild.textContent = text;
 				svg.children[2].setAttribute("d", line);
+				if (list) listContainers(list, p || top, svg.dataset.unit);
 			}
-			on("pointermove", function (e) {
+			// Who used the most at a point, each with a link to its graphs and logs 15 minutes around it
+			function listContainers(list, point, unit) {
+				if (list.point === point) return;
+				list.point = point;
+				const [, , total, at, containers] = point;
+				const rows = (containers || []).map((c) => [c.name, c.value, "/containers/" + c.name + "?range=custom&from=" + (at - 900) + "&to=" + (at + 900)]);
+				const others = total - rows.reduce((sum, row) => sum + row[1], 0);
+				if (others > total / 1000) rows.push(["All others", others]);
+				list.replaceChildren(...rows.map(([name, value, href]) => {
+					const row = document.createElement(href ? "a" : "div");
+					if (href) row.href = href;
+					row.className = "relative flex justify-between gap-3 px-2 py-1 rounded-md overflow-hidden text-xs " + (href ? "transition-colors hover:bg-hover" : "text-muted");
+					const [bar, label, used] = ["absolute inset-y-0 left-0 rounded-md bg-accent/15", "relative truncate font-semibold", "relative shrink-0 tabular-nums"].map((classes) => {
+						const span = document.createElement("span");
+						span.className = classes;
+						return span;
+					});
+					bar.style.width = value / total * 100 + "%";
+					label.textContent = name;
+					used.textContent = amount(value, unit);
+					row.append(bar, label, used);
+					const item = document.createElement("li");
+					item.append(row);
+					return item;
+				}));
+				htmx.process(list);
+			}
+			["pointermove", "pointerdown"].forEach((type) => on(type, function (e) {
 				pointer = { x: e.clientX, y: e.clientY };
 				document.querySelectorAll("[data-stats]:not([data-switching]) [data-graph]").forEach((svg) => svg.graph && readGraph(svg));
-			});
+			}));
 
 			// Only page changes get the browser's page transition, polled updates swap quietly
 			on("htmx:beforeTransition", function (e) {
@@ -287,6 +321,7 @@ templ Scripts() {
 			// Another time was chosen: show that the graphs and logs are being fetched
 			on("change", function (e) {
 				if (!e.target.closest("#range")) return;
+				picked = {};
 				const stats = document.querySelector("[data-stats]");
 				stats.setAttribute("data-switching", "");
 				stats.querySelectorAll("[data-graph]").forEach((svg) => { svg.previousElementSibling.lastElementChild.textContent = "Loading…"; });

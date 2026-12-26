@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/BryanVanWinnendael/Harbor/dto"
@@ -40,13 +41,16 @@ templ Graph(label, value, detail, unit string, history *dto.UsageHistory, points
 			<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
 			<path stroke="currentColor" stroke-opacity="0.6" vector-effect="non-scaling-stroke"></path>
 		</svg>
+		if slices.ContainsFunc(points, func(p dto.UsagePoint) bool { return p.HighestAt != 0 }) {
+			<ul aria-label={ "Containers using the most " + label } class="flex flex-col gap-1 min-h-[12.75rem] px-3 py-3 border-t border-line"></ul>
+		}
 	</section>
 }
 
-func plain(points []dto.UsagePoint) [][3]float64 {
-	result := [][3]float64{}
+func plain(points []dto.UsagePoint) [][5]any {
+	result := [][5]any{}
 	for _, p := range points {
-		result = append(result, [3]float64{float64(p.Time), p.Average, p.Highest})
+		result = append(result, [5]any{p.Time, p.Average, p.Highest, p.HighestAt, p.Containers})
 	}
 	return result
 }

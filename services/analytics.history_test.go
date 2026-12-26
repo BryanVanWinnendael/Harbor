@@ -97,6 +97,19 @@ func TestTotalsAndSpikes(t *testing.T) {
 	highest := 0.0
 	for _, p := range total.CPU {
 		highest = max(highest, p.Highest)
+		sum := 0.0
+		for _, c := range p.Containers {
+			sum += c.Value
+		}
+		if sum != p.Highest || len(p.Containers) != 2 {
+			t.Errorf("containers %v don't add up to %v", p.Containers, p.Highest)
+		}
+		if p.Highest == 200 && (p.HighestAt != night.Unix() || p.Containers[0] != dto.ContainerUsage{Name: "web", Value: 180}) {
+			t.Errorf("spike at %d by %v, want web at %d", p.HighestAt, p.Containers, night.Unix())
+		}
+	}
+	if last := total.Memory[len(total.Memory)-1].Containers; len(last) != 2 || last[0].Name != "db" {
+		t.Errorf("memory by %v, want db first", last)
 	}
 	if highest != 200 || total.Memory[0].Average != 3*1024*1024 || len(total.Disk) != 0 {
 		t.Errorf("highest %v, memory %v, disk %v", highest, total.Memory[0], total.Disk)

@@ -67,6 +67,14 @@ type UsagePoint struct {
 	Time    int64
 	Average float64
 	Highest float64
+	// Only for all containers together: when it was the highest, and what each container used then, most first
+	HighestAt  int64
+	Containers []ContainerUsage
+}
+
+type ContainerUsage struct {
+	Name  string  `json:"name"`
+	Value float64 `json:"value"`
 }
 
 type Spike struct {

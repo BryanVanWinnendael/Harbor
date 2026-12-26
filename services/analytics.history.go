@@ -80,10 +80,58 @@ func (is *AnalyticsServices) GetHistory(container string, period *dto.Period) (*
 	return is.history(`SELECT time, cpu, memory, network, disk FROM usage_history WHERE time BETWEEN ? AND ? AND container = ?`, *period, container)
 }
 
+// topContainers is how many containers a graph names, the browser adds up the others.
+const topContainers = 5
+
 // GetTotalHistory adds up all containers. Its memory is in bytes, because percentages of different limits don't add up.
 func (is *AnalyticsServices) GetTotalHistory(period dto.Period) (*dto.UsageHistory, error) {
-	return is.history(`SELECT time, SUM(cpu) AS cpu, SUM(memory_bytes) AS memory, SUM(network) AS network, SUM(disk) AS disk
+	h, err := is.history(`SELECT time, SUM(cpu) AS cpu, SUM(memory_bytes) AS memory, SUM(network) AS network, SUM(disk) AS disk
 		FROM usage_history WHERE time BETWEEN ? AND ? GROUP BY time`, period)
+	if err != nil {
+		return nil, err
+	}
+	for column, points := range map[string][]dto.UsagePoint{"cpu": h.CPU, "memory_bytes": h.Memory, "network": h.Network, "disk": h.Disk} {
+		if err := is.addContainers(h, column, points); err != nil {
+			return nil, err
+		}
+	}
+	return h, nil
+}
+
+// addContainers fills in who used what at the highest moment of each point, so together they are exactly its Highest.
+func (is *AnalyticsServices) addContainers(h *dto.UsageHistory, column string, points []dto.UsagePoint) error {
+	// SQLite takes time from the row that has the MAX
+	rows, err := is.store.Db.Query(fmt.Sprintf(`
+		SELECT time, container, %[1]s FROM usage_history WHERE %[1]s > 0 AND time IN
+			(SELECT time FROM
+				(SELECT time, MAX(total) FROM
+					(SELECT time, SUM(%[1]s) AS total FROM usage_history WHERE time BETWEEN ? AND ? GROUP BY time)
+				GROUP BY time / %[2]d))
+		ORDER BY time, %[1]s DESC`, column, h.Step), h.From, h.To)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	i := 0
+	for rows.Next() {
+		var time int64
+		var c dto.ContainerUsage
+		if err := rows.Scan(&time, &c.Name, &c.Value); err != nil {
+			return err
+		}
+		for i < len(points) && points[i].Time < time/h.Step*h.Step {
+			i++
+		}
+		if i == len(points) {
+			break
+		}
+		if p := &points[i]; len(p.Containers) < topContainers {
+			p.HighestAt = time
+			p.Containers = append(p.Containers, c)
+		}
+	}
+	return rows.Err()
 }
 
 func (is *AnalyticsServices) history(measurements string, period dto.Period, args ...any) (*dto.UsageHistory, error) {

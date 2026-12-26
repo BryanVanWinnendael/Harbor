@@ -8,6 +8,7 @@ import (
 )
 
 templ AnalyticsHistory(history *dto.UsageHistory, spikes []dto.Spike) {
+	<p class="text-xs text-muted lg:col-span-2">Under each graph: which containers used the most at the peak. Point at the graph, or tap it, to see another moment.</p>
 	@ui.Graph("CPU", "", "All containers, 100% is one core", "%", history, history.CPU)
 	@ui.Graph("Memory", "", "All containers", "B", history, history.Memory)
 	@ui.Graph("Network", "", "All containers, in and out", "B/s", history, history.Network)
