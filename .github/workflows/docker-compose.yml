@@ -10,7 +10,17 @@ on:
 
 jobs:
   compose-test:
-    runs-on: ubuntu-24.04-arm # the image is ARM only
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+
+    name: compose-test (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
 
     steps:
       - name: Checkout repository
