@@ -46,4 +46,6 @@ COPY --from=builder /app/app .
 
 COPY --from=builder /app/css/output.css ./css/output.css
 
+COPY --from=builder /app/static ./static
+
 CMD ["./app"]
