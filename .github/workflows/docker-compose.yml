@@ -30,24 +30,43 @@ jobs:
         run: |
           cat > .env << EOF
           SECRET_KEY="test_secret_key"
+          HARBOR_DOMAIN="harbor.test"
           EOF
 
       # Compose uses this image instead of downloading the last release
       - name: Build the image from this code
         run: docker build -t ghcr.io/bryanvanwinnendael/harbor:latest .
 
+      # Like the one on a server, but with Traefik's own certificate
+      - name: Start Traefik
+        run: |
+          docker network create traefik
+          docker run -d --name traefik --network traefik -p 443:443 \
+            -v /var/run/docker.sock:/var/run/docker.sock:ro \
+            traefik:v3.8 \
+            --providers.docker.exposedbydefault=false \
+            --providers.docker.network=traefik \
+            --entrypoints.https.address=:443 \
+            --entrypoints.https.http.tls=true
+
       - name: Start services
         run: docker compose up -d
 
-      - name: Check that the login page opens
-        run: curl -sS --fail --retry 10 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:8004/login
+      - name: Check that the login page and favicon open through Traefik
+        run: |
+          for path in login static/img/favicon.svg static/img/favicon.ico; do
+            curl -sSk --fail --retry 10 --retry-delay 2 --retry-all-errors -o /dev/null \
+              --resolve harbor.test:443:127.0.0.1 "https://harbor.test/$path"
+          done
 
       - name: Show running containers
         run: docker compose ps
 
       - name: Show logs
         if: always()
-        run: docker compose logs
+        run: |
+          docker compose logs
+          docker logs traefik
 
       - name: Stop services
         if: always()

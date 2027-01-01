@@ -69,13 +69,15 @@ Every container's variables in one place. Passwords and other secrets stay hidde
 <img src="docs/screenshots/mobile.webp" alt="Analytics on a phone" width="260"> <img src="docs/screenshots/mobile-menu.webp" alt="The menu on a phone" width="260">
 
 ## .env
-Create a .env in the root dir with
+Copy the example in the root dir, and fill in both values
 
-```json
-SECRET_KEY="secretkey"
+```
+cp .env.example .env
 ```
 
-For the SECRET_KEY any value will do. This value will be used by the cookieStore.
+The SECRET_KEY signs the login cookies. Whoever knows it can log in without the password and control the whole server, so use a long random value, like the output of `openssl rand -hex 32`.
+
+The HARBOR_DOMAIN is the domain Harbor opens on. It is only used with docker.
 
 
 ## Authentication
@@ -91,11 +93,15 @@ After the first login a promt will show to change the password.
 ### Requirements
 - [Docker](https://docs.docker.com/)
 - [Docker Compose](https://docs.docker.com/compose/install/)
+- A running [Traefik](https://doc.traefik.io/traefik/) with an entrypoint called `https` that has a certificate resolver, and an external Docker network called `traefik`
+- A domain that points to your server
 
 ### Run it
 ```
 docker compose up -d
 ```
+
+Harbor then opens on `https://` and your HARBOR_DOMAIN. Log in right away to change the default password.
 
 ## Run without docker
 

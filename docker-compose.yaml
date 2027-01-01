@@ -1,12 +1,25 @@
+# Traefik opens Harbor on HARBOR_DOMAIN with HTTPS, see "Run with docker" in the README
 services:
   harbor:
     container_name: harbor
     image: ghcr.io/bryanvanwinnendael/harbor:latest
-    ports:
-      - "8004:3000"
     restart: unless-stopped
     env_file:
       - .env
     volumes:
       - ./data:/app/data
       - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - traefik
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.harbor.rule: Host(`${HARBOR_DOMAIN:?Set HARBOR_DOMAIN in .env}`)
+      traefik.http.routers.harbor.entrypoints: https
+      traefik.http.routers.harbor.middlewares: harbor-hsts
+      traefik.http.services.harbor.loadbalancer.server.port: "3000"
+      # Browsers then never send the login cookie over HTTP
+      traefik.http.middlewares.harbor-hsts.headers.stsseconds: "31536000"
+
+networks:
+  traefik:
+    external: true
