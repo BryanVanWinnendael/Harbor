@@ -59,6 +59,20 @@ jobs:
               --resolve harbor.test:443:127.0.0.1 "https://harbor.test/$path"
           done
 
+      - name: Check the rate limit
+        run: |
+          # Counts how many of this many requests at once are refused
+          refused() {
+            curl -sk -Z --parallel-max 50 -o /dev/null -w '%{http_code}\n' \
+              --resolve harbor.test:443:127.0.0.1 \
+              "https://harbor.test/static/img/favicon.svg?[1-$1]" | grep -c '^429$' || true
+          }
+
+          normal=$(refused 200)
+          flood=$(refused 3000)
+          echo "Refused $normal of 200 and $flood of 3000"
+          [ "$normal" -eq 0 ] && [ "$flood" -gt 0 ]
+
       - name: Show running containers
         run: docker compose ps
 

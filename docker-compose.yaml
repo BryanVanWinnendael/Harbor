@@ -15,10 +15,15 @@ services:
       traefik.enable: "true"
       traefik.http.routers.harbor.rule: Host(`${HARBOR_DOMAIN:?Set HARBOR_DOMAIN in .env}`)
       traefik.http.routers.harbor.entrypoints: https
-      traefik.http.routers.harbor.middlewares: harbor-hsts
+      traefik.http.routers.harbor.middlewares: harbor-hsts,harbor-ratelimit
       traefik.http.services.harbor.loadbalancer.server.port: "3000"
       # Browsers then never send the login cookie over HTTP
       traefik.http.middlewares.harbor-hsts.headers.stsseconds: "31536000"
+      # Requests per second for one visitor. The images page sends one per image at once, every 5 seconds
+      traefik.http.middlewares.harbor-ratelimit.ratelimit.average: "100"
+      traefik.http.middlewares.harbor-ratelimit.ratelimit.burst: "300"
+      # One visitor usually has all IPv6 addresses of a /64
+      traefik.http.middlewares.harbor-ratelimit.ratelimit.sourcecriterion.ipstrategy.ipv6subnet: "64"
 
 networks:
   traefik:

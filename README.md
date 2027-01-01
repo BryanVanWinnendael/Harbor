@@ -59,6 +59,7 @@ Every container's variables in one place. Passwords and other secrets stay hidde
 - Clean up unused containers, images, volumes and networks
 - Works on your phone, with a menu that slides in
 - After 5 failed logins, an address has to wait 15 minutes
+- Traefik limits how many requests one visitor can send
 
 ![Command palette](docs/screenshots/palette.webp)
 
